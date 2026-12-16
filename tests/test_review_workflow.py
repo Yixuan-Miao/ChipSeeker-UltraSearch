@@ -58,6 +58,37 @@ def test_gap_priority_reserves_external_and_honors_costs():
     assert not resumed["checks"] and resumed["skipped_checks"][0]["status"] == "library_only"
 
 
+def test_review_page_refills_after_receipt_without_inventing_a_budget(tmp_path):
+    work = output.init_workspace(tmp_path, "survey")
+    data = work / output.DATA_DIR
+    sources = [{"source_id": str(i), "strong_topic_match": True} for i in range(13)]
+    put(data / "papers.json", {"papers": [], "source_checks": sources})
+    first = command(work, "review-next")
+    assert first["checks"] == 12 and first["next_round"] == 1
+    page = get(data / "review-next.json")
+    assert page["budget"] is None and page["page_size"] == 12
+    deferred, = page["deferred_checks"]
+    assert deferred["status"] == "next_round"
+    receipt = data / "receipt.json"
+    put(receipt, {"cache_key": "formal-source:0", "status": "completed_no_match", "evidence": [EVIDENCE]})
+    second = command(work, "review-next", "--receipt", str(receipt))
+    assert second["checks"] == 12 and second["deferred"] == 0
+    keys = {row["cache_key"] for row in get(data / "review-next.json")["checks"]}
+    assert "formal-source:0" not in keys and "formal-source:12" in keys
+
+
+def test_only_split_capped_discoveries_and_keep_promising_tail_despite_zero_gain():
+    queries = [dict(query_id=qid, status="completed", top_k=20, result_count=20)
+               for qid in ("open", "resolved", "identity", "enrich")]
+    queries[2]["identity_lookup"] = True
+    queries[3]["purpose"] = "metadata"
+    branches = [{"branch_id": qid, "query_ids": [qid], "qualified_gain": 0,
+                 "tail_promising": True, "resolved": qid == "resolved", "qualified_count": 5}
+                for qid in ("open", "resolved")]
+    result = policy.plan_gap_checks(branches, queries)
+    assert [row["cache_key"] for row in result["checks"]] == ["split:open"]
+
+
 def test_external_budget_is_separate_and_exhaustion_is_not_a_miss(tmp_path):
     work = output.init_workspace(tmp_path, "bounded")
     data = work / output.DATA_DIR

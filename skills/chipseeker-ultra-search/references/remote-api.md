@@ -13,7 +13,7 @@ CLIENT is the installed `scripts/chipseeker_remote.py`. Use only https://chipsee
 
 Activation includes a live quota check. Reuse the same home directory and card after transport failure; a new device key spends another activation. Ask the user before replacing credentials with `--replace`. Full (409), expired (410) or revoked (403) invitations need issuer assistance or user-approved email login. Do not auto-send an email. Card expiry is the deadline for new activation only.
 
-After connecting, confirm the email and entitlement. Follow the [first-search example](../SKILL.md#first-search-example) for the welcome reply instead of inventing a generic topic. Confirm the user's own scope, destination and budget before searching. Do not launch a search without authorization.
+After connecting, briefly confirm the email and entitlement. Follow the [first-search example](../SKILL.md#first-search-example) for the welcome reply. Wait for a research request. Clarify coverage vs precision first if unclear, then resolve material scope questions one at a time. Choose retrieval depth from live entitlement and evidence, not by asking for a Token count. Do not treat setup as permission to search.
 
 ## Authentication
 

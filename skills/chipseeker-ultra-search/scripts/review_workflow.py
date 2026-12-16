@@ -123,4 +123,5 @@ def review_workspace(data_dir, receipt_path=None):
     path = data_dir / "review-next.json"
     _write_json(path, result)
     return {"plan": str(path), "checks": len(result["checks"]), "deferred": len(result["deferred_checks"]),
+            "next_round": sum(item["status"] == "next_round" for item in result["deferred_checks"]),
             "screening_candidates": len(result["screening_candidates"])}

@@ -83,6 +83,9 @@ def test_same_titles_links_priority_partial_status_in_both_formats(tmp_path):
         assert "未完成" in document
     assert "检索期间账户已用增加：3次" in markdown
     assert "期间账户已用 +3 次" in html
+    assert markdown.index("## 检索范围与限制") < markdown.index("检索期间账户已用增加")
+    assert html.index('<details><summary>账户记录</summary>') > html.index('id="paper-list"')
+    assert "期间账户已用" not in html.split("</header>")[0]
     assert result["retained_papers"] == 1 and result["partial"]
     assert '<script src=' not in html and '<link rel="stylesheet"' not in html
     assert "检索目标：" not in markdown and "检索目标：" not in html

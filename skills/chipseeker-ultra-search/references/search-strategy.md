@@ -9,12 +9,19 @@ The agent, not the API, owns clarification. Use the full conversation and saved 
 | "Find as many cryogenic LNAs as possible, across all bands" | Start coverage mode; divide the scope into branches instead of asking the user to choose one band. |
 | "Find ten papers closest to a low-power SAR ADC for neural recording" | Start precision mode. Ask about a metric only if it changes eligibility. Do not infer a recency or venue limit. |
 | "Pulsed cryogenic LNAs for qubit readout" | The topic is actionable but the objective is unclear. Ask whether to cover the direction broadly or return only the closest matches. |
-| "ADC" | Clarify the scope with concrete choices (low-power sensor ADC, high-speed ADC, or a survey). If the objective is still unclear, ask about it next. |
+| "ADC" | First ask whether to map the literature or select close designs. Use the answer to decide which architecture, application or mechanism to clarify. |
 | "Find this DOI", "connect my account", or an unchanged resume | Do the requested operation without reopening scope. |
 
 Ask one decision-changing question at a time. If the user wants both, search for coverage and list the closest papers first. If they explicitly want no questions and the objective is unclear, state a bounded balanced assumption. For a quick trial use representative sampling. Do not turn a requested survey into a trial because the topic is broad.
 
-If the user wants examples before choosing a subtopic, offer one Lite probe and mention its one-credit cost before running it. Save it as a discovery query with a scope-probe rationale. The number returned is not a reliable measure of topic breadth.
+Example dialogue paths, not mandatory questionnaires:
+
+- "ADC" -> "Would you like a broad literature map or a few designs closest to yours?" -> "Find everything" -> "Across ADC architectures, or everything on one problem such as interleaving skew or capacitor mismatch?" -> "Skew" -> "Only background calibration during conversion, or foreground methods too?" Stop when the answer no longer changes the plan. If they chose all ADCs, map architecture families rather than asking about skew.
+- "Pick the closest PLLs for a low-jitter clock" already says precision. Ask which clocks and whether the jitter integration interval is a hard comparison condition. If the user just wants architectural inspiration, avoid imposing an integration interval.
+- "All capacitorless LDO transient enhancement circuits, measured silicon only" needs no interview unless a real ambiguity arises. If retrieved designs split into on-chip capacitance and a small external capacitor, ask about borderline cases only if the stated definition leaves room. Do not relax an explicit exclusion.
+- On a follow-up, use the actual result: "Several strong CTLEs are independently measured inside receivers. Include those or only standalone equalizers?" Do not reopen the settled goal or ask the user to design the query list.
+
+Prefer clarification over speculative paid probes. If the user explicitly requests a probe before choosing, save it as a discovery query with a scope-probe rationale. The number returned is not a reliable measure of topic breadth.
 
 Start both modes with ChipSeeker, then supplement material gaps with verified primary-source or citation checks unless the user requests library-only search. For coverage, test distinct branches and meaningful splits of capped queries; reserve room to read abstracts and follow strong leads. For precision, focus on the closest candidates and report fewer rather than pad the shortlist. User-supplied references are leads, not an exhaustive catalog or proof of independent discovery.
 
@@ -82,7 +89,11 @@ After each useful round:
 
 Keep a small branch record: retrieval question, tested query IDs, new useful evidence, unresolved lead, and next action or reason to stop. A branch marked tested is not necessarily resolved. Prefer the next query that could expose a distinct missing mechanism or correct a plausible misunderstanding. Skip variants that merely reshuffle the same terms without testing another question.
 
-Do not preload speculative follow-ups into the executable plan. The collector runs all unfinished entries; it does not pause for semantic review or enforce a budget stored in descriptive metadata. Add only the next justified batch. Under a hard budget, account for pending submissions and allow for paid abstract hydration before launching more discovery. Do not spend the entire allowance on title-only retrievals and leave no way to screen ambiguous matches.
+Do not preload speculative follow-ups. The collector runs all unfinished entries in the executable plan. Add only the next justified batch. Under a hard limit, account for pending requests and reserve room for abstract hydration. Batch compatible DOI lookups together.
+
+Full depth is an evidence standard, not a minimum number of calls. For an unlimited account, stress-test each important gap even if the opening results look good: try an independent mechanism or application vocabulary, inspect borderline titles and the tail, verify critical missing sources and use genuinely distinct partitions. For example, split a promising capped branch by process or application first if those discriminate better than years. Use non-overlapping year windows when a time span is missing; do not mechanically issue one query per year. For metered accounts, prioritize the same work by expected new eligible papers and whether it could change the conclusion. Ask about broadening scope only if necessary; never ask the user to calculate retrieval counts.
+
+Before stopping, review all material branches against new *qualified* works after deduplication, not the number of raw hits. If a branch is resolved, mark it in the search map. If a promising split was deferred solely to the next review page, follow it in the same session before claiming completion. If a source remains unavailable, preserve it as a gap.
 
 ## Screening and Ranking Decisions
 

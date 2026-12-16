@@ -16,6 +16,9 @@ class InstallTests(unittest.TestCase):
             destination, backup = install_skill(skills_dir=temporary)
             self.assertIsNone(backup)
             self.assertTrue((destination / "SKILL.md").is_file())
+            prompt = (destination / "agents" / "openai.yaml").read_text(encoding="utf-8")
+            self.assertIn("coverage or precision", prompt)
+            self.assertIn("one question at a time", prompt)
             client = destination / "scripts" / "chipseeker_remote.py"
             self.assertTrue(client.is_file())
             self.assertTrue((destination / "scripts" / "card_client.py").is_file())

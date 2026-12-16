@@ -50,6 +50,66 @@ def _screen_order(rows, preferred):
     return order
 
 
+def _next_round(union, plan, signals):
+    """Suggest work to the agent, never authorize calls or declare saturation."""
+    scope = plan.get("scope")
+    goal = scope.get("search_goal") if isinstance(scope, dict) else None
+    quota = union.get("quota") or {}
+    blockers = []
+    depth = "unconfirmed"
+    if union.get("quota_refreshed") is not True:
+        blockers.append("refresh_quota")
+    elif quota.get("unlimited") is True:
+        depth = "full"
+    elif type(quota.get("credits_left")) is not int:
+        blockers.append("refresh_quota")
+    else:
+        depth = "adaptive"
+        if quota["credits_left"] <= 0:
+            blockers.append("wait_for_reserved" if quota.get("credits_reserved") else "credits_exhausted")
+    if goal == "representative":
+        depth = "representative"
+
+    limit = plan.get("max_api_requests")
+    slots = None
+    if type(limit) is int:
+        slots = max(0, limit - len(plan.get("queries") or []))
+        if not slots:
+            blockers.append("explicit_request_limit")
+
+    # A screened lead outranks title heuristics. Raw hit counts never prove yield.
+    notes = {}
+    branches = plan.get("search_map")
+    for branch in branches if isinstance(branches, list) else []:
+        if isinstance(branch, dict) and isinstance(branch.get("query_ids"), list):
+            notes.update((qid, branch) for qid in branch["query_ids"] if isinstance(qid, str))
+    tails = []
+    for signal in signals:
+        if not signal["possibly_truncated"]:
+            continue
+        note = notes.get(signal["query_id"], {})
+        if note.get("resolved") is True:
+            continue
+        gain = note.get("qualified_gain")
+        if note.get("tail_promising") is True:
+            reason = "promising_tail"
+        elif type(gain) is int and gain > 0:
+            reason = "qualified_gain"
+        elif gain == 0 and note.get("tail_promising") is False:
+            continue
+        else:
+            reason = "inspect_tail"
+        tails.append((reason, signal))
+    priority = {"promising_tail": 0, "qualified_gain": 1, "inspect_tail": 2}
+    tails.sort(key=lambda item: (priority[item[0]],
+                                 -(item[1]["tail_all_facets"] or 0), -item[1]["tail_exclusive"]))
+    return {
+        "search_goal": goal, "depth": depth, "new_request_blockers": blockers,
+        "remaining_explicit_slots": slots,
+        "inspect_tails": [{"query_id": s["query_id"], "reason": reason} for reason, s in tails],
+    }
+
+
 def build_feedback(union, plan):
     """Return 1-based indices into union.papers. Never rewrite or drop a discovery."""
     facets = title_facets(plan)
@@ -124,6 +184,7 @@ def build_feedback(union, plan):
         "schema": "chipseeker-search-feedback/v1",
         "union_generated_at": union.get("generated_at"),
         "index_base": 1,
+        "next_round": _next_round(union, plan, signals),
         "unfinished": {q["query_id"]: q["status"] for q in searches if q["status"] != "completed"},
         "discovery_count": len(order),
         "excluded_from_discovery": [i for i in range(1, len(papers)+1) if i not in by_paper],

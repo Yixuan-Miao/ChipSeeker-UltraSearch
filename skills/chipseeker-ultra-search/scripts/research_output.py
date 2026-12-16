@@ -260,7 +260,7 @@ def normalize_report(payload, workspace):
         "failures": failures,
         "partial": partial,
         "cost": cost,
-        "balance": "∞" if finish.get("unlimited") else finish.get("credits_left"),
+        "balance": "∞" if finish.get("unlimited") is True else finish.get("credits_left"),
         "report_summary": text(payload.get("report_summary_zh") or summary.get("report_summary_zh")),
         "report_notes": [*(payload.get("report_notes_zh") or []), *([f"仍有 {len(remaining_gaps)} 项有目标的缺口检查待完成，具体任务与回执见结构化数据。"] if remaining_gaps else [])],
         "audit": payload.get("screening_audit") or [],
@@ -339,8 +339,6 @@ def render_markdown(model):
     if goal := search_goal_label(model):
         lines.extend([f"检索目标：{goal}", ""])
     lines.append("；".join(f"{label}：{value}" for value, label in stat_items(model)) + "。")
-    if model["cost"] is not None:
-        lines.extend(["", f"检索期间账户已用增加：{model['cost']}次" + (f"；结束时余额：{model['balance']}次。" if model["balance"] is not None else "。")])
     if model["report_summary"]:
         lines.extend(["", model["report_summary"]])
     lines.extend(["", "## 论文导航", "", "星级表示本方向的阅读优先级。相关性解释为AI判断；原始摘要与核实范围另行标注。", "", "|编号|重要性|年份 / Venue|论文题目|为什么保留|链接|", "|---|---|---|---|---|---|"])
@@ -387,6 +385,11 @@ def render_markdown(model):
     unresolved = model["summary"].get("unresolved_query_ids") or []
     if unresolved:
         lines.extend(["未完成查询：" + "、".join(f"`{md(value)}`" for value in unresolved) + "。", ""])
+    if model["cost"] is not None:
+        balance = f"；结束时余额：{md(model['balance'])}次" if model["balance"] is not None else ""
+        lines.extend(["<details><summary>账户记录</summary>", "",
+                      f"检索期间账户已用增加：{model['cost']}次{balance}。账户变化不等于本次扣费。",
+                      "", "</details>", ""])
     lines.extend(["MD与HTML使用同一份已筛选论文数据。PDF链接不保证机构访问权限；没有本地PDF的论文不显示本地入口。完整论文元数据与断点保存在[检索数据](<检索数据/>)中。", ""])
     return "\n".join(lines)
 
@@ -440,9 +443,6 @@ def render_html(model):
             links = " · ".join(f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{label}</a>' for label, url in external_links(p))
             items.append(f'<li><h3>{esc(p.get("title"))}</h3><p class="muted">{esc(p.get("year"))} · {esc(authors_text(p.get("authors")))}</p><p>{esc(p.get("why_keep_zh"))}</p><div>{links}</div></li>')
         supplementary = '<section class="supplement"><h2>补充阅读</h2><ul>' + "".join(items) + '</ul></section>'
-    cost = f"期间账户已用 +{model['cost']} 次" if model["cost"] is not None else "账户计数变化未记录"
-    if model["balance"] is not None:
-        cost += f" · 余额 {model['balance']} 次"
     stats = "".join(f'<div><strong>{esc(value)}</strong><span>{label}</span></div>' for value, label in stat_items(model))
     limitations = []
     if model["summary"].get("stopping_reason_zh"):
@@ -451,6 +451,10 @@ def render_html(model):
     unresolved = model["summary"].get("unresolved_query_ids") or []
     if unresolved:
         limitations.append('<p>未完成查询：' + "、".join(f'<code>{esc(value)}</code>' for value in unresolved) + '。</p>')
+    if model["cost"] is not None:
+        balance = f" · 余额 {esc(model['balance'])} 次" if model["balance"] is not None else ""
+        limitations.append(f'<details><summary>账户记录</summary><p>期间账户已用 +{model["cost"]} 次'
+                           f'{balance}。账户变化不等于本次扣费。</p></details>')
     css = (ASSETS / "report.css").read_text(encoding="utf-8")
     js = (ASSETS / "report.js").read_text(encoding="utf-8")
     logo = base64.b64encode((ASSETS / "chipseeker_logo.jpg").read_bytes()).decode("ascii")
@@ -463,7 +467,7 @@ def render_html(model):
         audit = f'<section class="limitations"><details><summary>筛选审计</summary><div class="audit-table"><table><thead><tr><th>论文</th><th>决定</th><th>证据与边界</th></tr></thead><tbody>{entries}</tbody></table></div></details></section>'
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>结果报告 · {esc(model['title'])}</title><style>{css}</style></head>
-<body><main><header><div class="brand"><img src="data:image/jpeg;base64,{logo}" alt="ChipSeeker 标志" width="112" height="48">芯寻 <span>UltraSearch</span></div><h1>{esc(model['title'])}</h1><div class="header-meta"><span>{esc(model['date'])} · 论文检索结果</span>{goal_meta}<span>{esc(cost)}</span><a href="{quote(MD_NAME)}">Markdown</a></div>{intro}</header>
+<body><main><header><div class="brand"><img src="data:image/jpeg;base64,{logo}" alt="ChipSeeker 标志" width="112" height="48">芯寻 <span>UltraSearch</span></div><h1>{esc(model['title'])}</h1><div class="header-meta"><span>{esc(model['date'])} · 论文检索结果</span>{goal_meta}<a href="{quote(MD_NAME)}">Markdown</a></div>{intro}</header>
 <section class="stats" aria-label="检索统计">{stats}</section><p class="status {'partial' if model['partial'] else 'complete'}">{status_text(model)}</p>
 <section class="results" aria-labelledby="results-heading"><div class="section-heading"><h2 id="results-heading">论文结果</h2><span id="visible-count" aria-live="polite">{len(model['papers'])} / {len(model['papers'])} 篇</span></div>
 <form class="filters" id="filters" role="search"><label class="search-field">检索结果<input type="search" id="search" placeholder="题目、作者、摘要、DOI" autocomplete="off"></label>

@@ -77,6 +77,48 @@ def test_priority_preserves_unseen_candidates_and_query_diagnostics():
     assert union == saved
 
 
+@pytest.mark.parametrize("quota,refreshed,depth,blockers", [
+    ({"unlimited": True, "credits_left": 0}, True, "full", []),
+    ({"unlimited": True, "credits_left": 489}, True, "full", []),
+    ({"unlimited": False, "credits_left": 489}, True, "adaptive", []),
+    ({"unlimited": False, "credits_left": 0}, True, "adaptive", ["credits_exhausted"]),
+    ({"credits_left": 0, "credits_reserved": 1}, True, "adaptive", ["wait_for_reserved"]),
+    ({"unlimited": True}, False, "unconfirmed", ["refresh_quota"]),
+])
+def test_depth_is_not_eligibility_or_a_fixed_query_allowance(quota, refreshed, depth, blockers):
+    union = dict(fixture(), quota=quota, quota_refreshed=refreshed)
+    plan = {"scope": {"search_goal": "precision"}, "queries": [{"id": str(i)} for i in range(24)]}
+    advice = feedback.build_feedback(union, plan)["next_round"]
+    assert advice["search_goal"] == "precision" and advice["depth"] == depth
+    assert advice["remaining_explicit_slots"] is None
+    assert advice["new_request_blockers"] == blockers
+
+
+def test_explicit_limits_and_trials_win_even_with_unlimited_access():
+    union = dict(fixture(), quota={"unlimited": True}, quota_refreshed=True)
+    plan = {"scope": {"search_goal": "representative"}, "max_api_requests": 6,
+            "queries": [{"id": q["query_id"]} for q in union["searches"]]}
+    view = feedback.build_feedback(union, plan)
+    assert view["next_round"]["depth"] == "representative"
+    assert view["next_round"]["new_request_blockers"] == ["explicit_request_limit"]
+    assert view["next_round"]["remaining_explicit_slots"] == 0
+    assert view["unfinished"] == {"retry": "failed", "wait": "pending"}
+
+
+def test_screened_evidence_can_change_which_tail_to_check_without_new_requests():
+    union = fixture()
+    order = feedback.build_feedback(union, FACETS)["next_round"]["inspect_tails"]
+    assert [item["query_id"] for item in order] == ["kw", "sem"]
+    notes = [{"query_ids": ["sem"], "qualified_gain": 0, "tail_promising": True},
+             {"query_ids": ["kw"], "qualified_gain": 1}]
+    plan = dict(FACETS, search_map=notes)
+    assert feedback.build_feedback(union, plan)["next_round"]["inspect_tails"] == [
+        {"query_id": "sem", "reason": "promising_tail"}, {"query_id": "kw", "reason": "qualified_gain"}]
+    notes[0]["tail_promising"] = False
+    notes[1]["resolved"] = True
+    assert not feedback.build_feedback(union, plan)["next_round"]["inspect_tails"]
+
+
 def test_local_results_and_rate_precedence():
     union = fixture()
     rows = union["results"] = union.pop("papers")
@@ -123,7 +165,7 @@ def test_collector_generates_feedback_without_changing_request(tmp_path, monkeyp
 
     monkeypatch.setattr(remote, "remote_search", retrieve)
     monkeypatch.setattr(remote, "load_config", lambda: {"base_url": "https://test.invalid"})
-    monkeypatch.setattr(remote, "api_request", lambda *a, **kw: {})
+    monkeypatch.setattr(remote, "api_request", lambda *a, **kw: {"quota": {"unlimited": True, "credits_left": 0}})
     args = SimpleNamespace(query_spec=plan, workers=1, checkpoint_dir=tmp_path / "cache",
                            retries=0, output=tmp_path / "union.json")
     assert remote.command_collect(args) == 0
@@ -132,11 +174,16 @@ def test_collector_generates_feedback_without_changing_request(tmp_path, monkeyp
     assert union["summary"]["successful_metadata_queries"] == 1
     view = json.loads((tmp_path / "union.feedback.json").read_text("utf8"))
     assert view["discovery_count"] == 1 and view["all_facets"] == []
+    assert view["next_round"]["depth"] == "full"
+    assert not view["next_round"]["new_request_blockers"]
     assert (tmp_path / "union.coverage.json").exists()
     plan.write_text(json.dumps({**json.loads(plan.read_text("utf-8-sig")),
                                 "scope": {"title_facets": {"block": ["receiver"]}}}))
+    monkeypatch.setattr(remote, "api_request", lambda *a, **kw: {})
     assert remote.command_collect(args) == 0 and len(calls) == 2
-    assert json.loads((tmp_path / "union.feedback.json").read_text("utf8"))["all_facets"]
+    replay = json.loads((tmp_path / "union.feedback.json").read_text("utf8"))
+    assert replay["all_facets"]
+    assert replay["next_round"]["new_request_blockers"] == ["refresh_quota"]
 
 
 def test_possible_versions_are_review_only():

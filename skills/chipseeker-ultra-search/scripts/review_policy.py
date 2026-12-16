@@ -446,7 +446,7 @@ def plan_gap_checks(branches=(), queries=(), source_checks=(), *, reference_lead
     if any(not isinstance(limit, int) or isinstance(limit, bool) or limit < 0
            for limit in (max_checks, remaining_budget, remaining_api_budget, remaining_external_budget) if limit is not None):
         raise ValueError("gap-check budgets cannot be negative")
-    budget = min(max_checks, remaining_budget) if remaining_budget is not None else max_checks
+    page_slots = min(max_checks, remaining_budget) if remaining_budget is not None else max_checks
     plans = []
     observations = []
     by_query = {qid: branch for branch in branches for qid in branch.get("query_ids", [])}
@@ -458,9 +458,10 @@ def plan_gap_checks(branches=(), queries=(), source_checks=(), *, reference_lead
             plans.append({"cache_key": "resume:" + str(query.get("query_id")), "action": "resume_query",
                           "reason": state, "query_id": query.get("query_id"), "api_cost": 0,
                           "client_request_id": query.get("client_request_id")})
-        if state == "truncated":
+        if (state == "truncated" and not query.get("identity_lookup")
+                and query.get("purpose", "discovery") == "discovery" and query.get("query_role") != "metadata"):
             branch = by_query.get(query.get("query_id"), {})
-            if branch.get("qualified_gain") == 0 or branch.get("resolved") is True:
+            if branch.get("resolved") is True or (branch.get("qualified_gain") == 0 and not branch.get("tail_promising")):
                 continue
             years = query.get("years") or []
             split = branch.get("partition_by") or ("years" if len(years) == 2 and years[0] < years[1] else "venue_or_technical_branch")
@@ -513,20 +514,24 @@ def plan_gap_checks(branches=(), queries=(), source_checks=(), *, reference_lead
                                                "api_cost": cost, "previous_status": status})
     pending = sorted(unique.values(), key=lambda plan: -plan.get("priority", 1))
     # Keep a slot for a good external lead, even if many capped queries score highly.
-    if allow_external and budget and remaining_external_budget != 0:
+    if allow_external and page_slots and remaining_external_budget != 0:
         first_external = next((plan for plan in pending if plan["channel"] == "external"), None)
-        if first_external and first_external not in pending[:budget]:
+        if first_external and first_external not in pending[:page_slots]:
             pending.remove(first_external)
-            pending.insert(budget - 1, first_external)
+            pending.insert(page_slots - 1, first_external)
     selected, deferred, skipped = [], [], []
     api_left = remaining_api_budget
     external_left = remaining_external_budget
     for plan in pending:
         if not allow_external and plan["channel"] == "external":
             skipped.append({**plan, "status": "library_only"})
-        elif (len(selected) >= budget or api_left is not None and plan["api_cost"] > api_left
+        elif (max_checks == 0 or remaining_budget is not None and len(selected) >= remaining_budget
+              or api_left is not None and plan["api_cost"] > api_left
               or plan["channel"] == "external" and external_left == 0):
             deferred.append({**plan, "status": "budget_exhausted"})
+        elif len(selected) >= max_checks:
+            # A page boundary is not a spending decision. Completed receipts free slots.
+            deferred.append({**plan, "status": "next_round"})
         else:
             selected.append(plan)
             if api_left is not None:
@@ -535,5 +540,5 @@ def plan_gap_checks(branches=(), queries=(), source_checks=(), *, reference_lead
                 external_left -= 1
     return {"checks": selected, "deferred_checks": deferred, "skipped_checks": skipped, "observations": observations,
             "branch_observations": branch_observations,
-            "budget": budget, "remaining_api_budget": remaining_api_budget,
+            "page_size": max_checks, "budget": remaining_budget, "remaining_api_budget": remaining_api_budget,
             "remaining_external_budget": remaining_external_budget, "external_check": allow_external}

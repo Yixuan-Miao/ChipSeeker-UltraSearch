@@ -727,16 +727,23 @@ def command_collect(args):
             response = responses[index]
             print(json.dumps({"query_id": entries[index]["id"], "status": response["status"], "results": response.get("result_count", 0), "completed": len(done), "total": len(entries)}), file=sys.stderr, flush=True)
     merged = merge_responses(responses, entries)
+    # Checkpoint responses can contain a balance from a previous membership.
+    merged["quota_refreshed"] = False
     active_cooldown = any(float(response.get("_retry_not_before", 0) or 0) > time.time() for response in responses)
     if not active_cooldown:
         try:
-            merged["quota"] = api_request("GET", "/api/v1/quota").get("quota", merged["quota"])
+            quota = api_request("GET", "/api/v1/quota").get("quota")
+            if isinstance(quota, dict) and quota:
+                merged.update(quota=quota, quota_refreshed=True)
         except RemoteError:
             pass
     _write_json(args.output, merged)
     feedback = steering.build_feedback(merged, spec)
     _write_json(feedback_path, feedback)
-    print(f"Search feedback: {feedback['discovery_count']} discoveries in {feedback_path}", file=sys.stderr)
+    advice = feedback["next_round"]
+    print(f"Search feedback: {feedback['discovery_count']} discoveries in {feedback_path}; "
+          f"depth={advice['depth']}, tails to inspect={len(advice['inspect_tails'])}, "
+          f"new request blockers={advice['new_request_blockers']}", file=sys.stderr)
     if spec.get("coverage_profile") == "cryogenic_amplifiers":
         coverage = _sibling_module("coverage_check")
         catalog = Path(__file__).resolve().parents[1] / "references" / "cryogenic_amplifiers.json"

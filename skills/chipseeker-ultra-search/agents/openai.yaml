@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChipSeeker UltraSearch"
+  short_description: "Find IC papers for a broad review or a precise shortlist."
+  default_prompt: "Use $chipseeker-ultra-search to find IC papers. If unclear, first ask whether I want coverage or precision, then clarify scope one question at a time. Adapt follow-ups to the evidence and my live access. Return ranked papers, links and material gaps."

@@ -8,7 +8,7 @@ Let your own Codex or Claude Code drive [ChipSeeker](https://chipseeker.online):
 
 Send your agent:
 
-> Install the ChipSeeker UltraSearch Skill from https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch and connect only to https://chipseeker.online. Ask for my email if not connected, sign in with a verification code, and check my balance without displaying my key. Wait for my search scope and Token budget before searching.
+> Install the ChipSeeker UltraSearch Skill from https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch and connect only to https://chipseeker.online. Ask for my email if not connected, sign in with a verification code, and check my balance without displaying my key. Wait for my research request before searching.
 
 Then, for example:
 
@@ -26,6 +26,7 @@ When the user requests installation or connection, perform the work with the ava
 4. For a personal card use `activate --image PATH` as documented in the installed Skill. Otherwise configure the bundled `scripts/chipseeker_remote.py` using the user-supplied key, preferably through process-scoped `CHIPSEEKER_API_KEY`, and check `quota`. Do not echo credentials or store them in the repository or research output.
 5. For email-only login, use `auth-send`, ask for the verification code, then use `auth-verify`. Retrieve the existing key; do not reset it.
 6. Report connection status and balance briefly. If no topic was supplied, follow the installed Skill's [first-search example](skills/chipseeker-ultra-search/SKILL.md#first-search-example). Never run an example without authorization. For an actual topic, clarify only material scope ambiguities before spending search credits.
+7. Ask whether the user wants broad coverage or precise matches if unclear. Follow up one decision at a time about the scope and technical boundaries, adapting to their answers. Do not ask them to choose a Token count. Use full depth for live unlimited access and evidence-guided batches for metered access. Honor explicit limits and reuse checkpoints on resume.
 
 ```text
 git clone https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch.git

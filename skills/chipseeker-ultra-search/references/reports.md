@@ -123,7 +123,7 @@ Field names ending in `_zh` are fixed renderer keys. Fill their user-facing valu
 
 `quota_at_start` and `quota_at_finish` are account-wide snapshots. Recharges affect available balance, while other sessions can change `credits_used`. Reconcile their difference with the run's completed request IDs, free checkpoint reuse and pending jobs. If the numbers cannot be attributed to this run, say so explicitly; do not describe a shared-account delta as an exact per-run invoice.
 
-The renderer labels this delta as account usage growth during the search period, not an attributable run invoice. Use a short report note for independently confirmed request counts and any shared-account discrepancy. Do not alter quota snapshots to force the numbers to agree.
+The renderer keeps this delta in a collapsed account note at the end. Lead with the findings, not accounting. Mention charges in the reply only when requested or material to the search. For unlimited access, do not present the preserved balance as a limit. Do not alter quota snapshots to force the numbers to agree.
 
 Check retained-paper counts, partial status, visible links and mobile text wrapping. Do not claim that generating a prettier report performed new searches. Use an available browser tool for a focused interaction check when practical, not an elaborate visual-validation project.
 
