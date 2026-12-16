@@ -260,7 +260,7 @@ def normalize_report(payload, workspace):
         "failures": failures,
         "partial": partial,
         "cost": cost,
-        "balance": finish.get("credits_left"),
+        "balance": "∞" if finish.get("unlimited") else finish.get("credits_left"),
         "report_summary": text(payload.get("report_summary_zh") or summary.get("report_summary_zh")),
         "report_notes": [*(payload.get("report_notes_zh") or []), *([f"仍有 {len(remaining_gaps)} 项有目标的缺口检查待完成，具体任务与回执见结构化数据。"] if remaining_gaps else [])],
         "audit": payload.get("screening_audit") or [],

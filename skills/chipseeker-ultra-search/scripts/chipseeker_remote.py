@@ -138,18 +138,18 @@ def save_config(base_url, api_key, email=""):
     return payload
 
 
-def api_request(method, path, *, payload=None, api_key="", base_url="", timeout=240):
+def api_request(method, path, *, payload=None, api_key="", base_url="", timeout=240, device_auth=None):
     if not path.startswith("/") or path.startswith("//") or "\\" in path or any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in path):
         raise ValueError("Use an absolute API path, not a URL.")
     api_path = urlsplit(path).path.rstrip("/")
     is_auth = api_path == "/api/v1/auth" or api_path.startswith("/api/v1/auth/")
     api_key = "" if is_auth else str(api_key or "").strip()
-    config = load_config() if not base_url or (not is_auth and not api_key) else {}
+    config = device_auth or (load_config() if not base_url or (not is_auth and not api_key) else {})
     base_url = str(base_url or config["base_url"]).rstrip("/")
     origin = _origin(base_url)
     if not is_auth and not api_key:
-        api_key = config["api_key"]
-        if api_key and origin != _origin(config.get("_api_key_base_url", config["base_url"])):
+        api_key = config.get("api_key", "")
+        if (api_key or config.get("device_id")) and origin != _origin(config.get("_api_key_base_url", config["base_url"])):
             raise ValueError("Stored/environment API credentials cannot be used for a different origin; configure it explicitly.")
     headers = {"Accept": "application/json", "User-Agent": "ChipSeeker-UltraSearch/1.0"}
     data = None
@@ -158,6 +158,10 @@ def api_request(method, path, *, payload=None, api_key="", base_url="", timeout=
         headers["Content-Type"] = "application/json"
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
+    elif config.get("device_id") and (not is_auth or device_auth):
+        if urlsplit(base_url).path or (is_auth and api_path != "/api/v1/auth/activate-card"):
+            raise ValueError("Invalid device request destination.")
+        headers.update(_sibling_module("card_client").headers(CONFIG_PATH.parent, config, method, api_path, data))
     request = Request(f"{base_url}{path}", data=data, headers=headers, method=method.upper())
     try:
         with build_opener(_RejectRedirects()).open(request, timeout=timeout) as response:
@@ -608,6 +612,17 @@ def _run_entry(entry, defaults, checkpoint_dir, retries):
     return failed
 
 
+def command_activate(args):
+    try:
+        config, account = _sibling_module("card_client").activate(
+            args, CONFIG_PATH, _read_json(CONFIG_PATH), api_request)
+        _write_json(CONFIG_PATH, config)
+        os.chmod(CONFIG_PATH, 0o600)
+    except OSError:
+        raise ValueError("Cannot save device credentials. Check home directory permissions and retry.") from None
+    print(json.dumps(account, ensure_ascii=False, indent=2))
+
+
 def command_configure(args):
     api_key = args.api_key or os.environ.get("CHIPSEEKER_API_KEY", "")
     if not api_key:
@@ -739,6 +754,12 @@ def command_collect(args):
 def build_parser():
     parser = argparse.ArgumentParser(description="Remote ChipSeeker client for user-owned AI agents.")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    activate = subparsers.add_parser("activate", help="Connect with a membership PNG or a code on private stdin")
+    activate.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    activate.add_argument("--image", help="Original membership card image")
+    activate.add_argument("--replace", action="store_true", help="Replace a configured credential after user consent")
+    activate.set_defaults(handler=command_activate)
 
     configure = subparsers.add_parser("configure")
     configure.add_argument("--base-url", default=DEFAULT_BASE_URL)

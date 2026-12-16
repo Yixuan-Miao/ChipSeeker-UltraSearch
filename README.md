@@ -4,6 +4,8 @@ Let your own Codex or Claude Code drive [ChipSeeker](https://chipseeker.online):
 
 ## Connect With One Prompt
 
+**Have a private membership card?** Attach the original PNG to your own agent and ask it to connect using the card. Follow the [official card setup](https://chipseeker.online/ultrasearch) and the installed [card instructions](skills/chipseeker-ultra-search/references/remote-api.md) instead of the email steps. Do not share an unused image publicly. No email code is needed for a valid slot. This connects UltraSearch, not the website or admin console.
+
 Send your agent:
 
 > Install the ChipSeeker UltraSearch Skill from https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch and connect only to https://chipseeker.online. Ask for my email if not connected, sign in with a verification code, and check my balance without displaying my key. Wait for my search scope and Token budget before searching.
@@ -21,7 +23,7 @@ When the user requests installation or connection, perform the work with the ava
 1. Clone this repository, or obtain and extract its ZIP into a local tool directory. Do not clone the private service or download a paper database.
 2. Find Python 3 and run `python install.py --client codex`, or `--client claude-code`. The installer uses only the Python standard library.
 3. Read `SKILL.md` at the installed path and follow it in the current conversation. A new chat is not required to connect.
-4. Configure the bundled `scripts/chipseeker_remote.py` using the user-supplied key, preferably through process-scoped `CHIPSEEKER_API_KEY`, and check `quota`. Do not echo credentials or store them in the repository or research output.
+4. For a personal card use `activate --image PATH` as documented in the installed Skill. Otherwise configure the bundled `scripts/chipseeker_remote.py` using the user-supplied key, preferably through process-scoped `CHIPSEEKER_API_KEY`, and check `quota`. Do not echo credentials or store them in the repository or research output.
 5. For email-only login, use `auth-send`, ask for the verification code, then use `auth-verify`. Retrieve the existing key; do not reset it.
 6. If a topic and output path were also supplied, confirm the search objective and clarify material scope ambiguities before spending search credits. Do not ask again if the user's preference is already clear. Otherwise report connection status and balance briefly.
 
@@ -37,7 +39,7 @@ To upgrade an existing installation, pull the latest `main` in this repository a
 
 ## Accounts and Tokens
 
-Each email has one active API key. Resetting the key invalidates the old key without changing the email-owned balance. Check live entitlement through the API rather than assuming it from a website membership name.
+Each email has one active API key. Resetting the key invalidates the old key without changing the email-owned balance. Card devices are separate; ask the issuer to revoke a lost card. Check live entitlement through the API rather than assuming it from a website membership name. If `quota.unlimited` is true, retrieval does not spend prepaid Tokens. Respect user budgets either way.
 
 One UltraSearch Token pays for one successful Lite, Keyword or filtered-Lite API retrieval, including zero results. Abstract hydration is also a retrieval. Failed searches, authentication, quota checks, polling and local processing are free. An entire research session can use multiple Tokens; these are not language-model tokens. Account recharges and eligible one-time membership grants are administered by the service.
 

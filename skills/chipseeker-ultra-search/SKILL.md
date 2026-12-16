@@ -11,11 +11,13 @@ Instructions are written in English for consistent execution. Converse in the us
 
 ## 1. Connect and Establish Boundaries
 
-Use `scripts/chipseeker_remote.py` with Python 3; it has no third-party dependencies. Read [remote-api.md](references/remote-api.md) for authentication, requests and recovery.
+Use `scripts/chipseeker_remote.py` with Python 3. Key and email login are standard-library only. Read [remote-api.md](references/remote-api.md) for authentication, requests and recovery.
+
+- For a personal membership card, when the user requests activation, follow the card section of remote-api.md first. Use `activate --image PATH` locally, not email verification. Never echo the code, upload the image or silently replace another configured account. Confirm live entitlement and ask what to research before spending any retrieval budget.
 
 - With a user-supplied key, configure the client and check `quota`. Prefer a process-scoped `CHIPSEEKER_API_KEY` over a command-line literal. Never echo a key or put it in a research file, report or repository. Credentials belong only in the client's private configuration.
 - For a poster or setup request, check for an existing connection to the intended account first. Otherwise ask for the registered email, run `auth-send`, ask for the six-digit code, then run `auth-verify`. Do not request mailbox passwords, reset the key, or spend Tokens during setup.
-- Verify the connected email and inspect `credits_left`, `credits_reserved` and `credits_used`. A website membership is not unlimited API entitlement; the server balance is authoritative. One Token means one successful retrieval, including zero results, not one complete UltraSearch or one language-model token. Discovery and abstract lookups both cost Tokens. Login, polling, failures and local processing do not.
+- Verify the connected email and check `quota.unlimited` first. When true, report unlimited Tokens; `credits_left` is a preserved prepaid balance, not a cap. Otherwise inspect `credits_left`, `credits_reserved` and `credits_used`. One Token means one successful metered retrieval, including zero results, not one complete UltraSearch or one language-model token. Count discovery and abstract lookups against the user-approved request budget even for unmetered accounts. Login, polling, failures and local processing are free.
 - Respect explicit call, time and output limits. Before the opening round, briefly state its intended scale and that follow-up searches may be needed. Keep batches within the remaining authorized budget; reserve room for screening lookups. A large account balance is not permission to spend it all. Ask before exceeding an explicit limit or materially expanding the agreed research scope.
 
 ```text

@@ -96,6 +96,51 @@ def test_auth_uses_configured_base_without_attaching_key(transport):
     assert request.get_header("Authorization") is None
 
 
+def test_activation_refuses_overrides_and_implicit_replacement(monkeypatch):
+    args = remote.build_parser().parse_args(["activate", "--base-url", "https://other.example.test"])
+    with pytest.raises(ValueError, match="chipseeker.online"):
+        args.handler(args)
+    args.base_url = remote.DEFAULT_BASE_URL
+    monkeypatch.setattr(remote.sys, "stdin", io.StringIO("CS1" + "-2345" * 7 + "\n"))
+    with pytest.raises(ValueError, match="--replace"):
+        args.handler(args)
+    monkeypatch.setenv("CHIPSEEKER_API_KEY", ENV_KEY)
+    args.replace = True
+    with pytest.raises(ValueError, match="overrides"):
+        args.handler(args)
+
+
+def test_card_private_stdin_and_origin_binding(monkeypatch, capsys):
+    pytest.importorskip("cryptography", minversion="43")
+    code = "CS1" + "-2345" * 7
+    monkeypatch.setattr(remote.sys, "stdin", io.StringIO(code + "\n"))
+    monkeypatch.setattr(remote, "_read_json", lambda *args: {})
+    requests = []
+
+    class Opener:
+        def open(self, request, timeout):
+            requests.append(request)
+            if request.full_url.endswith("/activate-card"):
+                return io.BytesIO(json.dumps({"device": "a" * 32}).encode())
+            return io.BytesIO(b'{"email":"test@example.test","quota":{"unlimited":true,"credits_left":0}}')
+
+    monkeypatch.setattr(remote, "build_opener", lambda *_: Opener())
+    args = remote.build_parser().parse_args(["activate"])
+    args.handler(args)
+    saved = json.loads(remote.CONFIG_PATH.read_text())
+    assert code not in json.dumps(saved) + capsys.readouterr().out
+    assert "api_key" not in saved
+    assert len(requests) == 2
+    assert requests[0].get_header("Authorization") is None
+    assert requests[1].get_header("Authorization") == "Card " + "a"*32
+    assert all(req.get_header("X-chipseeker-proof") for req in requests)
+    monkeypatch.setattr(remote, "_read_json", lambda *args: dict(saved))
+    monkeypatch.setenv("CHIPSEEKER_BASE_URL", "https://other.example.test")
+    with pytest.raises(ValueError, match="origin"):
+        remote.api_request("GET", "/api/v1/quota")
+    assert len(requests) == 2
+
+
 def test_requests_without_any_key_still_work(monkeypatch, transport):
     monkeypatch.setattr(remote, "_read_json", lambda *args: {})
     remote.api_request("GET", "/api/v1/quota")

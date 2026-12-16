@@ -4,12 +4,24 @@
 import argparse
 import os
 import shutil
+import time
 import uuid
 from pathlib import Path
 
 
 SKILL_NAME = "chipseeker-ultra-search"
 SOURCE = Path(__file__).resolve().parent / "skills" / SKILL_NAME
+
+
+def _rename(source, destination):
+    # A Windows scanner can briefly hold the staged directory open.
+    for attempt in range(6):
+        try:
+            return source.rename(destination)
+        except PermissionError:
+            if os.name != "nt" or attempt == 5 or destination.exists():
+                raise
+            time.sleep(0.05 * 2**attempt)
 
 
 def install_skill(client="codex", skills_dir=None):
@@ -19,7 +31,7 @@ def install_skill(client="codex", skills_dir=None):
         root = Path.home() / ".claude" / "skills"
     else:
         root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "skills"
-    if not (SOURCE / "SKILL.md").is_file() or not (SOURCE / "scripts" / "chipseeker_remote.py").is_file():
+    if not all((SOURCE / name).is_file() for name in ("SKILL.md", "scripts/chipseeker_remote.py", "scripts/card_client.py")):
         raise ValueError("The downloaded repository is incomplete. Download the full repository before installing.")
     root.mkdir(parents=True, exist_ok=True)
     destination = root / SKILL_NAME
@@ -30,12 +42,12 @@ def install_skill(client="codex", skills_dir=None):
     backup = None
     if destination.exists():
         backup = root / f".{SKILL_NAME}.backup-{uuid.uuid4().hex}"
-        destination.rename(backup)
+        _rename(destination, backup)
     try:
-        staged.rename(destination)
+        _rename(staged, destination)
     except OSError:
         if backup and not destination.exists():
-            backup.rename(destination)
+            _rename(backup, destination)
         raise
     return destination, backup
 
