@@ -7,6 +7,7 @@ import argparse
 import concurrent.futures
 import copy
 import hashlib
+import importlib.util
 import ipaddress
 import json
 import math
@@ -55,7 +56,7 @@ class RemoteError(RuntimeError):
 
 def _read_json(path, default=None):
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        return json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {} if default is None else default
 
@@ -65,7 +66,15 @@ def _write_json(path, payload):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
+    # A sync client can briefly lock the previous checkpoint on Windows.
+    for attempt in range(7):
+        try:
+            os.replace(temporary, path)
+            break
+        except PermissionError:
+            if os.name != "nt" or attempt == 6:
+                raise
+            time.sleep(0.05 * 2**attempt)
 
 
 def load_config():
@@ -363,8 +372,11 @@ def _source_kind(item):
 
 
 def _query_entry(entry, request):
+    identity = request["mode"] == "keyword" and bool(request.get("dois") or request.get("exact_titles"))
     return {**entry, **{key: request[key] for key in ("mode", "top_k", "years", "venues")},
-            "identity_lookup": request["mode"] == "keyword" and bool(request.get("dois") or request.get("exact_titles"))}
+            "identity_lookup": identity,
+            "purpose": "metadata" if identity or entry.get("query_role") == "metadata"
+            else entry.get("purpose", "discovery")}
 
 
 def merge_responses(responses, attempted):
@@ -646,6 +658,15 @@ def command_search(args):
     print(json.dumps(printed, ensure_ascii=False))
 
 
+def _sibling_module(name):
+    # Also support clients loaded by path, outside the installed scripts directory.
+    path = Path(__file__).resolve().with_name(name + ".py")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def command_collect(args):
     spec = _read_json(args.query_spec, {})
     entries = list(spec.get("queries", []))
@@ -669,6 +690,15 @@ def command_collect(args):
             saved = checkpoint.get("_request_fingerprint")
             if saved and saved != _request_fingerprint(normalize_request(entry, defaults), config):
                 raise ValueError(f"Budgeted query {entry['id']} changed; preserve its original request and register a new ID.")
+    steering = _sibling_module("search_feedback")
+    steering.title_facets(spec)  # Validate local screening hints before any submissions.
+    feedback_path = Path(args.output).with_suffix(".feedback.json")
+    destinations = [Path(args.output), feedback_path]
+    if spec.get("coverage_profile") == "cryogenic_amplifiers":
+        destinations.append(Path(args.output).with_suffix(".coverage.json"))
+    paths = [item.resolve() for item in [Path(args.query_spec), *destinations]]
+    if len(set(paths)) != len(paths):
+        raise ValueError("Use distinct query plan, union and diagnostic paths.")
     workers = max(1, min(int(args.workers), 4, len(entries)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
         futures = {executor.submit(_run_entry, entry, defaults, args.checkpoint_dir, args.retries): index for index, entry in enumerate(entries)}
@@ -689,6 +719,16 @@ def command_collect(args):
         except RemoteError:
             pass
     _write_json(args.output, merged)
+    feedback = steering.build_feedback(merged, spec)
+    _write_json(feedback_path, feedback)
+    print(f"Search feedback: {feedback['discovery_count']} discoveries in {feedback_path}", file=sys.stderr)
+    if spec.get("coverage_profile") == "cryogenic_amplifiers":
+        coverage = _sibling_module("coverage_check")
+        catalog = Path(__file__).resolve().parents[1] / "references" / "cryogenic_amplifiers.json"
+        report = coverage.audit(coverage.load(catalog), merged["papers"])
+        destination = Path(args.output).with_suffix(".coverage.json")
+        _write_json(destination, report)
+        print(f"Coverage check: {len(report['review_queue'])} leads to verify in {destination}", file=sys.stderr)
     print(json.dumps(merged["summary"], ensure_ascii=False))
     if merged["failed_queries"]:
         print("Retry query IDs: " + ", ".join(merged["failed_queries"]), file=sys.stderr)

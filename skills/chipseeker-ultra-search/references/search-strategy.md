@@ -39,7 +39,7 @@ Choose explicit date and venue filters consistent with the user's scope. The cli
 
 ## Layout, Observe, Expand
 
-For an open research direction, a useful opening round often has 6-10 distinct Lite queries. Adjust this to the target rather than treating it as a quota. Exact-paper lookup does not require such a broad opening. Several queries differing only in word order count as one angle, not an intelligently covered direction.
+Start with the smallest batch that tests distinct likely interpretations. Pair a direct semantic probe with an independent terminology or mechanism probe when useful. Let the observed matches and misses determine the next batch. Exact-paper lookup does not require such a broad opening. Several queries differing only in word order count as one angle, not an intelligently covered direction.
 
 Keep the search map inside `检索数据/queries.json`, for example:
 
@@ -74,7 +74,7 @@ Keep the search map inside `检索数据/queries.json`, for example:
 
 After each useful round:
 
-1. Screen titles, keeping plausible but ambiguous candidates.
+1. Read the [offline search feedback](query-spec.md). Screen titles in the suggested order and inspect the exclusive hits of each branch. Sample plausible misses outside the title facets. Record which new papers actually meet the request separately from raw candidate counts.
 2. Hydrate selected abstracts in batches with `purpose: metadata`. Inspect source abstract quality and truncation; do not equate a missing abstract with irrelevance.
 3. Extract newly observed search terms, circuit mechanisms, limiting phenomena, application roles and authors. A useful unexpected hit should influence the next round.
 4. Follow unresolved leads with new Lite angles; use Keyword for precise identities, authors or vocabulary. Track new retained papers after deduplication, not raw result count.

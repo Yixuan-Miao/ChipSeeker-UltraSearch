@@ -1,0 +1,667 @@
+[
+  {
+    "title": "A 10∼500 MHz Cryo-CMOS Noise-Canceling LNA Achieving 3.4-K Noise Temperature for Dispersive Readout of Spin Qubits",
+    "year": 2026,
+    "series": "ESSERC",
+    "doi": "10.1109/ESSERC71398.2026.11781906",
+    "url": "https://doi.org/10.1109/ESSERC71398.2026.11781906"
+  },
+  {
+    "title": "DC-Readout of Semiconductor Spin Qubits: Opportunities and Limits",
+    "year": 2025,
+    "series": "TCAS-I",
+    "doi": "10.1109/TCSI.2025.3542335",
+    "url": "https://doi.org/10.1109/TCSI.2025.3542335"
+  },
+  {
+    "title": "Pulsed HEMT LNA Operation for Qubit Readout",
+    "year": 2025,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2025.3556982",
+    "url": "https://doi.org/10.1109/TMTT.2025.3556982"
+  },
+  {
+    "title": "A 1.6-mW Cryogenic SiGe LNA IC for Quantum Readout Applications Achieving 2.6-K Average Noise Temperature From 3 to 6 GHz",
+    "year": 2024,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2024.3395114",
+    "url": "https://doi.org/10.1109/LMWT.2024.3395114"
+  },
+  {
+    "title": "A 0.01-to-2.6-GHz Two-Fold Current Reuse Dual Noise-Canceling LNA Achieving 6.8-K Noise Temperature for Quantum Applications",
+    "year": 2024,
+    "series": "TCAS-II",
+    "doi": "10.1109/TCSII.2024.3378382",
+    "url": "https://doi.org/10.1109/TCSII.2024.3378382"
+  },
+  {
+    "title": "Ultracompact Inductorless Noise-Canceling LNAs in 40-nm CMOS Achieving 2.2-K Noise Temperature for Qubit Readout",
+    "year": 2024,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2024.3356653",
+    "url": "https://doi.org/10.1109/TMTT.2024.3356653"
+  },
+  {
+    "title": "A 0.32×0.12 mm2 Cryogenic BiCMOS 0.1–8.8 GHz Low Noise Amplifier Achieving 4 K Noise Temperature for SNWD Readout",
+    "year": 2024,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2024.3354828",
+    "url": "https://doi.org/10.1109/TMTT.2024.3354828"
+  },
+  {
+    "title": "A 1 mW 0.1-3 GHz Cryogenic SiGe LNA with an Average Noise Temperature of 4.6 K",
+    "year": 2021,
+    "series": "IMS",
+    "doi": "10.1109/IMS19712.2021.9574993",
+    "url": "https://doi.org/10.1109/IMS19712.2021.9574993"
+  },
+  {
+    "title": "A Frequency and Bandwidth Reconfigurable 3–6 GHz Cryogenic SiGe BiCMOS LNA with a Power Consumption of ≤ 2.9 mW",
+    "year": 2021,
+    "series": "IMS",
+    "doi": "10.1109/IMS19712.2021.9574918",
+    "url": "https://doi.org/10.1109/IMS19712.2021.9574918"
+  },
+  {
+    "title": "Cryogenic low-noise amplifiers of low power dissipation for space terahertz astronomy",
+    "year": 2026,
+    "series": "Chinese Physics B 35(4)",
+    "doi": "10.1088/1674-1056/ae0019",
+    "url": "https://doi.org/10.1088/1674-1056/ae0019"
+  },
+  {
+    "title": "A 4-8 GHz Cryo-CMOS LNA with Decoupled Noise-Power Matching and Reduced Self-Heating Achieving 12.3-K NT and 13 dB Return-Loss",
+    "year": 2026,
+    "series": "ESSERC",
+    "doi": "10.1109/ESSERC71398.2026.11781975",
+    "url": "https://doi.org/10.1109/ESSERC71398.2026.11781975"
+  },
+  {
+    "title": "Ultra-Low-Power CMOS Cryogenic Amplifiers for SNSPD Array",
+    "year": 2026,
+    "series": "IEICE Transactions on Electronics",
+    "doi": "10.1587/transele.2025SES0001",
+    "url": "https://doi.org/10.1587/transele.2025SES0001"
+  },
+  {
+    "title": "A Compact Low-Power Cryo-CMOS Readout With Active Quenching for Superconducting Nanowire Single-Photon Detectors",
+    "year": 2026,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2026.3678808",
+    "url": "https://doi.org/10.1109/JSSC.2026.3678808"
+  },
+  {
+    "title": "A Passive Front-End Receiver for RF Reflectometry Readout in Spin Qubits",
+    "year": 2026,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2026.3734377",
+    "url": "https://doi.org/10.1109/JSSC.2026.3734377"
+  },
+  {
+    "title": "An Ultrawideband Cryogenic LNA in 40-nm CMOS for Multiple Spin/Superconducting Qubit Readout",
+    "year": 2026,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2025.3631887",
+    "url": "https://doi.org/10.1109/LMWT.2025.3631887"
+  },
+  {
+    "title": "A Stagger-Tuned Cryogenic Broadband CMOS Three-Stage Cascode LNA for Quantum Computing",
+    "year": 2026,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2025.3635063",
+    "url": "https://doi.org/10.1109/LMWT.2025.3635063"
+  },
+  {
+    "title": "A $5.2 \\sim 7.8 \\text{GHz}$ Cryo-CMOS LNA with 4-K Noise Temperature with Cascode $g_{m}$-Boosting and Current Reuse for Noise Reduction",
+    "year": 2026,
+    "series": "RFIC",
+    "doi": "10.1109/RFIC70222.2026.11602232",
+    "url": "https://doi.org/10.1109/RFIC70222.2026.11602232"
+  },
+  {
+    "title": "An Ultra-Flat Cryogenic CMOS LNA With Pole-Aligning Technique and Robustness Against Conductivity Variation for Quantum Computing",
+    "year": 2026,
+    "series": "TCE",
+    "doi": "10.1109/TCE.2026.3688836",
+    "url": "https://doi.org/10.1109/TCE.2026.3688836"
+  },
+  {
+    "title": "A 4 K 0.7 mW 9.1–14 GHz Low-Noise Amplifier With Cryogenic Numerical Noise Analysis",
+    "year": 2026,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2025.3635009",
+    "url": "https://doi.org/10.1109/TMTT.2025.3635009"
+  },
+  {
+    "title": "28-nm Cryo-CMOS Mixer-First Reflectometer for the FDM Readout of Transmon Qubits",
+    "year": 2026,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2026.3712115",
+    "url": "https://doi.org/10.1109/TMTT.2026.3712115"
+  },
+  {
+    "title": "A 45.4-dB Gain Gm-Boosting Triple Noise-Canceling LNA in 28-nm CMOS for Spin Qubit Readout",
+    "year": 2025,
+    "series": "European Microwave Conference",
+    "doi": "10.23919/EuMC65286.2025.11235250",
+    "url": "https://doi.org/10.23919/EuMC65286.2025.11235250"
+  },
+  {
+    "title": "13.5 An 18.5µW/qubit Cryo-CMOS Charge-Readout IC Demonstrating QAM Multiplexing for Spin Qubits",
+    "year": 2025,
+    "series": "ISSCC",
+    "doi": "10.1109/ISSCC49661.2025.10904808",
+    "url": "https://doi.org/10.1109/ISSCC49661.2025.10904808"
+  },
+  {
+    "title": "Design and Characterization of a 6-mW Cryogenic SiGe IC for Superconducting Qubit Readout",
+    "year": 2025,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2024.3456111",
+    "url": "https://doi.org/10.1109/TMTT.2024.3456111"
+  },
+  {
+    "title": "A 7.4μW and 860μm2per Channel Cryo-CMOS IC for 70-Channel Frequency-Multiplexed μs-Readout of Semiconductor Qubits",
+    "year": 2024,
+    "series": "CICC",
+    "doi": "10.1109/CICC60959.2024.10529081",
+    "url": "https://doi.org/10.1109/CICC60959.2024.10529081"
+  },
+  {
+    "title": "Cryogenic Single-Chip Multi-Channel LNA",
+    "year": 2024,
+    "series": "EuMIC",
+    "doi": "10.23919/EuMIC61603.2024.10732334",
+    "url": "https://doi.org/10.23919/EuMIC61603.2024.10732334"
+  },
+  {
+    "title": "Sub-10-GHz Cryo-CMOS LNAs Achieving Up to 0.07-dB Average NF Thanks to Back Biasing for Qubit Readout in 28-nm FD-SOI",
+    "year": 2024,
+    "series": "IMS",
+    "doi": "10.1109/IMS40175.2024.10600229",
+    "url": "https://doi.org/10.1109/IMS40175.2024.10600229"
+  },
+  {
+    "title": "A $G_{m}$-Boosting Inductorless Noise-Canceling Low Noise Amplifier in 40-nm CMOS for Quantum Applications",
+    "year": 2024,
+    "series": "IMS",
+    "doi": "10.1109/IMS40175.2024.10600249",
+    "url": "https://doi.org/10.1109/IMS40175.2024.10600249"
+  },
+  {
+    "title": "29.3 A Cryo-CMOS Receiver with 15K Noise Temperature Achieving 9.8dB SNR in 10μs Integration Time for Spin Qubit Readout",
+    "year": 2024,
+    "series": "ISSCC",
+    "doi": "10.1109/ISSCC49657.2024.10454300",
+    "url": "https://doi.org/10.1109/ISSCC49657.2024.10454300"
+  },
+  {
+    "title": "A 46.7-dB Gain 9.3-K Noise Temperature 5.8-mW Two-Fold Current Reuse Dual Noise-Canceling LNA in 28-nm CMOS for Qubit Readout",
+    "year": 2024,
+    "series": "RFIC",
+    "doi": "10.1109/RFIC61187.2024.10600033",
+    "url": "https://doi.org/10.1109/RFIC61187.2024.10600033"
+  },
+  {
+    "title": "Sub-mW Cryogenic InP HEMT LNA for Qubit Readout",
+    "year": 2024,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2023.3312471",
+    "url": "https://doi.org/10.1109/TMTT.2023.3312471"
+  },
+  {
+    "title": "A Miniature 10MHz-3GHz Sub 1-dB NF Cryogenic Inductorless Noise-Canceling Low-Noise Amplifier for Qubit Readout",
+    "year": 2023,
+    "series": "IMS",
+    "doi": "10.1109/IMS37964.2023.10187946",
+    "url": "https://doi.org/10.1109/IMS37964.2023.10187946"
+  },
+  {
+    "title": "Design and Analysis of a 4.2 mW 4 K 6–8 GHz CMOS LNA for Superconducting Qubit Readout",
+    "year": 2023,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2022.3219060",
+    "url": "https://doi.org/10.1109/JSSC.2022.3219060"
+  },
+  {
+    "title": "Fast time-domain current measurement for quantum dot charge sensing using a homemade cryogenic transimpedance amplifier",
+    "year": 2022,
+    "series": "Applied Physics Letters",
+    "doi": "10.1063/5.0118391",
+    "url": "https://doi.org/10.1063/5.0118391"
+  },
+  {
+    "title": "A 4.2-9.2GHz Cryogenic Transformer Feedback Low Noise Amplifier with 4.5K Noise Temperature and Noise-Power Matching in 22nm CMOS FDSOI",
+    "year": 2022,
+    "series": "RFIC",
+    "doi": "10.1109/RFIC54546.2022.9863208",
+    "url": "https://doi.org/10.1109/RFIC54546.2022.9863208"
+  },
+  {
+    "title": "A Cryogenic Broadband Sub-1-dB NF CMOS Low Noise Amplifier for Quantum Applications",
+    "year": 2021,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2021.3073068",
+    "url": "https://doi.org/10.1109/JSSC.2021.3073068"
+  },
+  {
+    "title": "A 0.5–5 GHz wideband cryogenic CMOS LNA with noise matching extension and dual source-degeneration",
+    "year": 2026,
+    "series": "Electronics Express",
+    "doi": "10.1587/elex.23.20260211",
+    "url": "https://doi.org/10.1587/elex.23.20260211"
+  },
+  {
+    "title": "Cryogenic Characterization of a Ka-Band GaN-Based LNA at Ka-band Frequencies",
+    "year": 2026,
+    "series": "EuMIC",
+    "doi": "10.23919/EuMIC69231.2026.11748479",
+    "url": "https://doi.org/10.23919/EuMIC69231.2026.11748479"
+  },
+  {
+    "title": "Noise Modeling and Calibration of a Two-Stage Cryogenic Charge Amplifier for the SPLENDOR Experiment",
+    "year": 2026,
+    "series": "IEEE Transactions on Applied Superconductivity",
+    "doi": "10.1109/TASC.2026.3682660",
+    "url": "https://doi.org/10.1109/TASC.2026.3682660"
+  },
+  {
+    "title": "A Cryo-Tolerant >40-dB IRR, 4.7-7.9-GHz Double Quadrature Cryo-CMOS Receiver With a Broadband LNA for Scalable Quantum Applications",
+    "year": 2026,
+    "series": "IEEE Transactions on Very Large Scale Integration (VLSI) Systems",
+    "doi": "10.1109/tvlsi.2025.3600894",
+    "url": "https://doi.org/10.1109/tvlsi.2025.3600894"
+  },
+  {
+    "title": "A 2.5-5 GHz Cryogenic GaAs pHEMT MMIC LNA with an Average Noise Temperature of 2.5 K",
+    "year": 2026,
+    "series": "IMS",
+    "doi": "10.1109/IMSRFTT43070.2026.11602438",
+    "url": "https://doi.org/10.1109/IMSRFTT43070.2026.11602438"
+  },
+  {
+    "title": "A 16 – 50 GHz Cryogenic LNA MMIC with 11.2 K Average Noise Temperature for Radio Astronomy",
+    "year": 2026,
+    "series": "IMS",
+    "doi": "10.1109/IMSRFTT43070.2026.11602539",
+    "url": "https://doi.org/10.1109/IMSRFTT43070.2026.11602539"
+  },
+  {
+    "title": "A Low-Power Cryogenic Low-Noise Amplifier for the Next-Generation Quantum Computers",
+    "year": 2026,
+    "series": "Physica Status Solidi (A)",
+    "doi": "10.1002/pssa.202501018",
+    "url": "https://doi.org/10.1002/pssa.202501018"
+  },
+  {
+    "title": "Cryogenic amplifier with high sensitivity and stability for noise-STM",
+    "year": 2026,
+    "series": "Review of Scientific Instruments",
+    "doi": "10.1063/5.0300260",
+    "url": "https://doi.org/10.1063/5.0300260"
+  },
+  {
+    "title": "A C-band cryogenic gallium arsenide low-noise amplifier for quantum applications",
+    "year": 2025,
+    "series": "Chip",
+    "doi": "10.1016/j.chip.2025.100146",
+    "url": "https://doi.org/10.1016/j.chip.2025.100146"
+  },
+  {
+    "title": "A $0.003-\\text{mm}^{2} 42.6-\\text{dB}$ Gain Ultrawideband Inductor-Less LNA in 28-nm CMOS for Quantum Computing Readout Applications",
+    "year": 2025,
+    "series": "EuMIC",
+    "doi": "10.23919/EuMIC65284.2025.11234622",
+    "url": "https://doi.org/10.23919/EuMIC65284.2025.11234622"
+  },
+  {
+    "title": "Cryogenic C-Band Hybrid-MMIC Low-Noise Amplifier Using HTS Input Matching Network Assisted by Grey Wolf Optimizer",
+    "year": 2025,
+    "series": "IEEE Transactions on Applied Superconductivity",
+    "doi": "10.1109/tasc.2024.3514608",
+    "url": "https://doi.org/10.1109/tasc.2024.3514608"
+  },
+  {
+    "title": "Development and Characterization of a Cryogenic Tuned Amplifier for Penning Trap Applications",
+    "year": 2025,
+    "series": "Journal of Low Temperature Physics",
+    "doi": "10.1007/s10909-025-03309-z",
+    "url": "https://doi.org/10.1007/s10909-025-03309-z"
+  },
+  {
+    "title": "A 7.3–9.5-GHz Cryogenic LNA Based on Passive Noise Cancellation for Qubit State Readout",
+    "year": 2025,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2025.3570110",
+    "url": "https://doi.org/10.1109/LMWT.2025.3570110"
+  },
+  {
+    "title": "A 43.4-dB Gain 7.6-mW 197.5% Bandwidth Double Noise-Canceling Cryogenic LNA Using Gain Peaking Technique for Multiple Spin Qubit Readout",
+    "year": 2025,
+    "series": "TCAS-II",
+    "doi": "10.1109/TCSII.2025.3543474",
+    "url": "https://doi.org/10.1109/TCSII.2025.3543474"
+  },
+  {
+    "title": "A Multi-Module Silicon-On-Insulator Chip Assembly Containing Quantum Dots and Cryogenic Radio-Frequency Readout Electronics",
+    "year": 2024,
+    "series": "ICECS",
+    "doi": "10.1109/ICECS61496.2024.10848854",
+    "url": "https://doi.org/10.1109/ICECS61496.2024.10848854"
+  },
+  {
+    "title": "Cryogenic Resonant Amplifier for Electron-on-Helium Image Charge Readout",
+    "year": 2024,
+    "series": "Journal of Low Temperature Physics",
+    "doi": "10.1007/s10909-023-03033-6",
+    "url": "https://doi.org/10.1007/s10909-023-03033-6"
+  },
+  {
+    "title": "A 4-to-6-GHz Cryogenic CMOS LNA With 4.4-K Average Noise Temperature in 22-nm FDSOI",
+    "year": 2024,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2024.3355046",
+    "url": "https://doi.org/10.1109/LMWT.2024.3355046"
+  },
+  {
+    "title": "Fusion Design of Cryogenic Filtering Low-Noise Amplifier With High Out-of-Band Rejection Assisted by Grey Wolf Optimizer",
+    "year": 2024,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2024.3443852",
+    "url": "https://doi.org/10.1109/LMWT.2024.3443852"
+  },
+  {
+    "title": "A Cryogenic 2.9–8.6-GHz LNA With Bandwidth Extension Technique for Quantum Applications",
+    "year": 2024,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2024.3471888",
+    "url": "https://doi.org/10.1109/LMWT.2024.3471888"
+  },
+  {
+    "title": "A 4-mW 2.2–6.9 GHz LNA in 16 nm FinFET Technology for Cryogenic Applications",
+    "year": 2024,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2024.3477328",
+    "url": "https://doi.org/10.1109/LMWT.2024.3477328"
+  },
+  {
+    "title": "Cryogenic high linearity and dynamic range, C-band low noise amplifier for uMUX TES and CMB readout systems",
+    "year": 2024,
+    "series": "SPIE Astronomical Telescopes + Instrumentation",
+    "doi": "10.1117/12.3018029",
+    "url": "https://doi.org/10.1117/12.3018029"
+  },
+  {
+    "title": "Monolithically Integrated C-Band Low-Noise Amplifiers for Use in Cryogenic Large-Scale RF Systems",
+    "year": 2024,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2023.3340519",
+    "url": "https://doi.org/10.1109/TMTT.2023.3340519"
+  },
+  {
+    "title": "100-μW Cryogenic HEMT LNAs for Quantum Computing",
+    "year": 2023,
+    "series": "EuMIC",
+    "doi": "10.23919/EuMIC58042.2023.10288982",
+    "url": "https://doi.org/10.23919/EuMIC58042.2023.10288982"
+  },
+  {
+    "title": "A 2-12GHz SiGe BiCMOS Cryogenic LNA with 6K Noise Temperature and 1.3mW DC Power",
+    "year": 2023,
+    "series": "IEEE MTT-S International Microwave Workshop Series on Advanced Materials and Processes for RF and THz Applications (IMWS-AMP)",
+    "doi": "10.1109/imws-amp57814.2023.10381379",
+    "url": "https://doi.org/10.1109/imws-amp57814.2023.10381379"
+  },
+  {
+    "title": "A 3.5~7.5 GHz GaAs HEMT Cryogenic Low-NoiseAmplifier Achieving 5 Kelvin Noise Temperature for Qubits Measurement",
+    "year": 2023,
+    "series": "IMS",
+    "doi": "10.1109/IMS37964.2023.10188012",
+    "url": "https://doi.org/10.1109/IMS37964.2023.10188012"
+  },
+  {
+    "title": "A Cryogenic Four-Channel C-Band Low-Noise Amplifier MMIC in 50-nm Metamorphic High-Electron-Mobility-Transistor Technology",
+    "year": 2023,
+    "series": "IMS",
+    "doi": "10.1109/IMS37964.2023.10188065",
+    "url": "https://doi.org/10.1109/IMS37964.2023.10188065"
+  },
+  {
+    "title": "A Cryogenic CMOS Current Integrator and Correlation Double Sampling Circuit for Spin Qubit Readout",
+    "year": 2023,
+    "series": "TCAS-I",
+    "doi": "10.1109/TCSI.2023.3317895",
+    "url": "https://doi.org/10.1109/TCSI.2023.3317895"
+  },
+  {
+    "title": "A Sub-Electron-Noise Multi-Channel Cryogenic Skipper-CCD Readout ASIC",
+    "year": 2023,
+    "series": "TCAS-I",
+    "doi": "10.1109/TCSI.2023.3256860",
+    "url": "https://doi.org/10.1109/TCSI.2023.3256860"
+  },
+  {
+    "title": "A 100-uW 4-6 GHz Cryogenic InP HEMT LNA Achieving an Average Noise Temperature of 2.6 K",
+    "year": 2022,
+    "series": "Asia-Pacific Microwave Conference (APMC)",
+    "doi": "10.34385/proc.73.we1-f1-5",
+    "url": "https://doi.org/10.34385/proc.73.we1-f1-5"
+  },
+  {
+    "title": "Design and Implementation of a 3.9-to-5.3 GHz 65 nm Cryo-CMOS LNA with an Average Noise Temperature of 10.2K",
+    "year": 2022,
+    "series": "IMS",
+    "doi": "10.1109/IMS37962.2022.9865392",
+    "url": "https://doi.org/10.1109/IMS37962.2022.9865392"
+  },
+  {
+    "title": "A Cryo-CMOS Low-Noise Amplifier With 2.3-to-8.5-K Noise Temperature at 20 K for Highly Integrated Radio-Astronomy Receivers",
+    "year": 2022,
+    "series": "MWTL",
+    "doi": "10.1109/LMWC.2022.3178579",
+    "url": "https://doi.org/10.1109/LMWC.2022.3178579"
+  },
+  {
+    "title": "A 67–116-GHz Cryogenic Low-Noise Amplifier in a 50-nm InGaAs Metamorphic HEMT Technology",
+    "year": 2022,
+    "series": "MWTL",
+    "doi": "10.1109/LMWC.2021.3134462",
+    "url": "https://doi.org/10.1109/LMWC.2021.3134462"
+  },
+  {
+    "title": "A cryo-CMOS chip that integrates silicon quantum dots and multiplexed dispersive readout electronics",
+    "year": 2022,
+    "series": "Nature Electronics",
+    "doi": "10.1038/s41928-021-00687-6",
+    "url": "https://doi.org/10.1038/s41928-021-00687-6"
+  },
+  {
+    "title": "A 2.57mW 5.9-8.4GHz Cryogenic FinFET LNA for Qubit Readout",
+    "year": 2022,
+    "series": "RFIC",
+    "doi": "10.1109/RFIC54546.2022.9863158",
+    "url": "https://doi.org/10.1109/RFIC54546.2022.9863158"
+  },
+  {
+    "title": "A 4.2mW 4K 6-8GHz CMOS LNA for Superconducting Qubit Readout",
+    "year": 2021,
+    "series": "A-SSCC",
+    "doi": "10.1109/A-SSCC53895.2021.9634832",
+    "url": "https://doi.org/10.1109/A-SSCC53895.2021.9634832"
+  },
+  {
+    "title": "A Cryogenic Superconducting Quantum Computing Unit Interface Chipset With Phase-Detection-Based Readout and Phase-Shifter-Based Controller",
+    "year": 2026,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2026.3695612",
+    "url": "https://doi.org/10.1109/JSSC.2026.3695612"
+  },
+  {
+    "title": "A Cross-Voltage-Domain Instrumentation-Amplifier ESP Unit for Ion Shuttling at 5 K",
+    "year": 2026,
+    "series": "TCAS-II",
+    "doi": "10.1109/TCSII.2026.3679250",
+    "url": "https://doi.org/10.1109/TCSII.2026.3679250"
+  },
+  {
+    "title": "A Cryo-CMOS Fully-Integrated Superconducting Qubit Reflectometry Readout IC with FCNN-Based Adaptive Drift Mitigation and FIR-DSM-Based Stimulus TX",
+    "year": 2026,
+    "series": "VLSI",
+    "doi": "10.1109/VLSITechnologyandCir65830.2026.11577211",
+    "url": "https://doi.org/10.1109/VLSITechnologyandCir65830.2026.11577211"
+  },
+  {
+    "title": "Cryo-CMOS Readout of Single-Photon Detectors for Color-Center Quantum Computers",
+    "year": 2025,
+    "series": "ESSERC",
+    "doi": "10.1109/ESSERC66193.2025.11213981",
+    "url": "https://doi.org/10.1109/ESSERC66193.2025.11213981"
+  },
+  {
+    "title": "A 5.5-7.9 GHz Double Quadrature Cryo-CMOS Receiver Featuring a Wideband Noise Matching LNA for Quantum Applications",
+    "year": 2025,
+    "series": "ISCAS",
+    "doi": "10.1109/ISCAS56072.2025.11044152",
+    "url": "https://doi.org/10.1109/ISCAS56072.2025.11044152"
+  },
+  {
+    "title": "A Current-Steering 6-GHz Power Amplifier With Extensive Reconfigurability for Cryogenic Operation in 65 nm CMOS",
+    "year": 2025,
+    "series": "OJ-SSCS",
+    "doi": "10.1109/OJSSCS.2025.3631573",
+    "url": "https://doi.org/10.1109/OJSSCS.2025.3631573"
+  },
+  {
+    "title": "A 40 nm Cryo-CMOS Homodyne-Demodulation Readout SoC for Superconducting Qubits",
+    "year": 2025,
+    "series": "TCAS-I",
+    "doi": "10.1109/TCSI.2024.3518472",
+    "url": "https://doi.org/10.1109/TCSI.2024.3518472"
+  },
+  {
+    "title": "Cryogenic Front-End ASICs for Low-Noise Readout of Charge Signals",
+    "year": 2025,
+    "series": "TCAS-I",
+    "doi": "10.1109/TCSI.2024.3506828",
+    "url": "https://doi.org/10.1109/TCSI.2024.3506828"
+  },
+  {
+    "title": "Cryogenic Noise Measurement Using an Integrated Broadband SiGe-HBT Shot Noise Source",
+    "year": 2025,
+    "series": "TMTT",
+    "doi": "10.1109/TMTT.2025.3588532",
+    "url": "https://doi.org/10.1109/TMTT.2025.3588532"
+  },
+  {
+    "title": "A Cryogenic ${1.08mW}$/Qubit Fully-Integrated 4-Channel Frequency-Division-Multiplexing Transmon Qubit State Readout ASIC in 28nm Bulk CMOS",
+    "year": 2025,
+    "series": "VLSI",
+    "doi": "10.23919/VLSITechnologyandCir65189.2025.11074904",
+    "url": "https://doi.org/10.23919/VLSITechnologyandCir65189.2025.11074904"
+  },
+  {
+    "title": "A 16-GHz Bandwidth Cryogenic IF Amplifier With 4-K Noise Temperature for Sub-mm Radio-Astronomy Receivers",
+    "year": 2024,
+    "series": "IEEE T-TST",
+    "doi": "10.1109/TTHZ.2024.3370893",
+    "url": "https://doi.org/10.1109/TTHZ.2024.3370893"
+  },
+  {
+    "title": "A 6mW Cryogenic SiGe Receiver IC for High-Fidelity Qubit Readout",
+    "year": 2024,
+    "series": "IMS",
+    "doi": "10.1109/IMS40175.2024.10600326",
+    "url": "https://doi.org/10.1109/IMS40175.2024.10600326"
+  },
+  {
+    "title": "29.4 A Cryo-CMOS Quantum Computing Unit Interface Chipset in 28nm Bulk CMOS with Phase-Detection Based Readout and Phase-Shifter Based Pulse Generation",
+    "year": 2024,
+    "series": "ISSCC",
+    "doi": "10.1109/ISSCC49657.2024.10454392",
+    "url": "https://doi.org/10.1109/ISSCC49657.2024.10454392"
+  },
+  {
+    "title": "Cryo-CMOS Dual-Qubit Homodyne Reflectometer Array With Degenerate Parametric Amplification",
+    "year": 2024,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2024.3430079",
+    "url": "https://doi.org/10.1109/JSSC.2024.3430079"
+  },
+  {
+    "title": "A Cryogenic 561 μW Ultralow-Power 56–62 GHz Low Noise Amplifier in 130-nm SiGe HBTs",
+    "year": 2024,
+    "series": "MWTL",
+    "doi": "10.1109/LMWT.2023.3331310",
+    "url": "https://doi.org/10.1109/LMWT.2023.3331310"
+  },
+  {
+    "title": "Cryogenic Compact Low-Power 60GHz Amplifier for Spin Qubit Control in Monolithic Silicon Quantum Processors",
+    "year": 2024,
+    "series": "arXiv",
+    "doi": "10.1109/IMS37962.2022.9865561",
+    "url": "https://doi.org/10.1109/IMS37962.2022.9865561"
+  },
+  {
+    "title": "A 28nm 6.5-8.1GHz 1.16mW/qubit Cryo-CMOS System-an-Chip for Superconducting Qubit Readout",
+    "year": 2022,
+    "series": "ESSERC",
+    "doi": "10.1109/ESSCIRC55480.2022.9911493",
+    "url": "https://doi.org/10.1109/ESSCIRC55480.2022.9911493"
+  },
+  {
+    "title": "A Cryo-CMOS Wideband Quadrature Receiver With Frequency Synthesizer for Scalable Multiplexed Readout of Silicon Spin Qubits",
+    "year": 2022,
+    "series": "JSSC",
+    "doi": "10.1109/JSSC.2022.3174605",
+    "url": "https://doi.org/10.1109/JSSC.2022.3174605"
+  },
+  {
+    "title": "Cryogenic front-end amplifier design for large SiPM arrays in the DUNE FD1-HD photon detection system",
+    "year": 2022,
+    "series": "Journal of Instrumentation",
+    "doi": "10.1088/1748-0221/17/11/P11017",
+    "url": "https://doi.org/10.1088/1748-0221/17/11/P11017"
+  },
+  {
+    "title": "A Wideband Cryogenic Readout Amplifier with Temperature-Insensitive Gain for SNSPD",
+    "year": 2022,
+    "series": "Sensors",
+    "doi": "10.3390/s22031225",
+    "url": "https://doi.org/10.3390/s22031225"
+  },
+  {
+    "title": "13-K Tnoise Cryo-CMOS Parametric Amplifier at 80 mK for Quantum Computers",
+    "year": 2022,
+    "series": "VLSI",
+    "doi": "10.1109/VLSITechnologyandCir46769.2022.9830358",
+    "url": "https://doi.org/10.1109/VLSITechnologyandCir46769.2022.9830358"
+  },
+  {
+    "title": "A Cryogenic CMOS Current Comparator for Spin Qubit Readout Achieving Fast Readout Time and High Current Resolution",
+    "year": 2022,
+    "series": "VLSI",
+    "doi": "10.1109/VLSITechnologyandCir46769.2022.9830225",
+    "url": "https://doi.org/10.1109/VLSITechnologyandCir46769.2022.9830225"
+  },
+  {
+    "title": "13.2 A Fully-Integrated 40-nm 5-6.5 GHz Cryo-CMOS System-on-Chip with I/Q Receiver and Frequency Synthesizer for Scalable Multiplexed Readout of Quantum Dots",
+    "year": 2021,
+    "series": "ISSCC",
+    "doi": "10.1109/ISSCC42613.2021.9365758",
+    "url": "https://doi.org/10.1109/ISSCC42613.2021.9365758"
+  },
+  {
+    "title": "13.3 A 6-to-8GHz 0.17mW/Qubit Cryo-CMOS Receiver for Multiple Spin Qubit Readout in 40nm CMOS Technology",
+    "year": 2021,
+    "series": "ISSCC",
+    "doi": "10.1109/ISSCC42613.2021.9365848",
+    "url": "https://doi.org/10.1109/ISSCC42613.2021.9365848"
+  },
+  {
+    "title": "Cryogenic GaAs high-electron-mobility-transistor amplifier for current noise measurements",
+    "year": 2021,
+    "series": "Review of Scientific Instruments",
+    "doi": "10.1063/5.0036419",
+    "url": "https://doi.org/10.1063/5.0036419"
+  }
+]

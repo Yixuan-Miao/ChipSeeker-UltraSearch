@@ -6,13 +6,13 @@ Let your own Codex or Claude Code drive [ChipSeeker](https://chipseeker.online):
 
 Send your agent:
 
-> Install the ChipSeeker UltraSearch Skill from https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch, connect to https://chipseeker.online using my API key [YOUR_KEY], and check my account balance.
+> Install the ChipSeeker UltraSearch Skill from https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch and connect only to https://chipseeker.online. Ask for my email if not connected, sign in with a verification code, and check my balance without displaying my key. Wait for my search scope and Token budget before searching.
 
 Then, for example:
 
 > UltraSearch pulsed cryogenic LNAs for superconducting-qubit readout. Save the results under D:\Research. Prioritize measured circuits, but retain clearly identified measurement-method papers when directly useful.
 
-Email verification is available without a key: provide your registered email, then give the agent the six-digit verification code when asked. Never post real keys in public issues, screenshots or example prompts.
+For Gmail, check Spam and search for `in:anywhere subject:ChipSeeker`. Use only the latest unused six-digit code. You can also configure your API key privately. Do not share passwords, app passwords, codes or keys in public issues, screenshots or examples.
 
 ## Agent Installation Instructions
 
@@ -43,11 +43,15 @@ One UltraSearch Token pays for one successful Lite, Keyword or filtered-Lite API
 
 Your own AI performs query planning, expansion, screening and reporting. This public package contains a remote client and operating instructions, not the private service implementation, corpus or account secrets. The instructions are intentionally readable, not a security boundary.
 
+## Search feedback
+
+Codex or your other agent owns the search strategy. Give it the question and any hard constraints. The collector returns the complete union and a free offline feedback file. The agent uses branch exclusives, capped query tails and optional title aliases to decide what to inspect or search next. Exact DOI and title lookups stay separate from independent discoveries. See [query examples and replay](skills/chipseeker-ultra-search/references/query-spec.md). The search ends at a ranked set of matching papers and any open gaps. Downloads, library maintenance and extended design analysis are separate tasks.
+
 ## Research and Outputs
 
 Choose coverage to find as much relevant work as possible, or precision for a shortlist of the closest papers. If the prompt is unclear, the agent asks first. Both start with the curated ChipSeeker library, then supplement meaningful gaps with verified external sources unless you request library-only search. Reports show the chosen objective and label where papers were found. Precision alone does not impose IEEE, recency or measurement constraints.
 
-After the initial screen, `research_output.py review-next --workspace WORKSPACE` produces a prioritized follow-up plan. Record selected checks with `--receipt FILE`, then screen newly found candidates before rendering. Index and external checks have independent limits and outcomes; a missing DOI in the index does not close a publisher or citation check.
+For a formal review after the initial screen, `research_output.py review-next --workspace WORKSPACE` produces a prioritized follow-up plan. Record selected checks with `--receipt FILE`, then screen newly found candidates before rendering. Index and external checks have independent limits and outcomes; a missing DOI in the index does not close a publisher or citation check.
 
 For a credential-free offline acceptance run, execute `python skills/chipseeker-ultra-search/scripts/verify_circuit_review.py --parent OUTPUT_PARENT`. It generates paired reports from fixed public metadata and original-paper evidence. The installed Skill includes the same verification command and fixture.
 

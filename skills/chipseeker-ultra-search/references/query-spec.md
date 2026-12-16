@@ -3,7 +3,14 @@
 ```json
 {
   "schema": "chipseeker-agent-query-spec/v1",
-  "scope": {"direction": "cryogenic InP amplifiers for qubit readout", "search_goal": "coverage"},
+  "scope": {
+    "direction": "cryogenic InP amplifiers for qubit readout",
+    "search_goal": "coverage",
+    "title_facets": {
+      "environment": ["cryogenic", "cryo", "4 K", "4K", "noise temperature"],
+      "circuit": ["LNA", "LNAs", "amplifier", "amplifiers", "front end"]
+    }
+  },
   "defaults": {
     "years": "1800:2100",
     "abstract_chars": 0,
@@ -59,3 +66,16 @@ The collector emits `papers`, `searches`, `summary`, `failed_queries`, `retry_qu
 The union is saved after every finished query. Partial runs set `status: partial` and exit with code 2 while preserving usable data. Progress appears on stderr; full paper metadata stays in the JSON file. Inspect `successful_discovery_queries`, `successful_metadata_queries`, `discovery_raw_results`, `metadata_raw_results` and `possibly_truncated` in addition to total counts.
 
 Some responses identify one requested data rate in `target_rate_gbps` and classify the available title or abstract evidence in `rate_evidence`. When all completed discovery queries identify the same rate, the union places records reporting operation at that rate (`operating`) ahead of records citing it for comparison (`comparison`) within the classified positions. Unclassified and conflicting records retain their original positions. Semantic similarity and ranking scores remain available for inspection. These labels describe the retrieved metadata. Use the source paper to verify measurements and supported modes.
+
+## Steering the next round
+
+The collector writes `<output-stem>.feedback.json` for the agent. No additional API request is made. Replay a saved remote union or a local collector file with query IDs. Choose a separate output file.
+
+```text
+python scripts/search_feedback.py --union UNION --query-spec PLAN --output FEEDBACK
+```
+
+- `scope.title_facets` is optional. Use a short list of literal aliases within each group. A title must hit at least one phrase per group to get priority. Matching ignores case, punctuation boundaries and repeated spaces. Include singular, plural, joined and split variants when relevant. These hints stay local and can be revised during offline replay. They never filter the union, modify the original scores or change the request fingerprint.
+- `screen_order` contains **one-based** positions in `papers` (local collector `results`). Read index `i` as `papers[i-1]`. Three turns favor unseen all-facet matches, then one takes the best unseen original result. Preserve operating-rate precedence in classified positions. Without facets this follows collection order. Every discovery appears once. Use the union from the same run. `keyword_only` and `all_facets` use the same positions.
+- `unique` counts distinct papers within one query, `new_in_plan_order` counts additions after preceding completed discovery queries, and `exclusive` counts hits that no other completed discovery query found. `tail_sample` covers the final fifth of the requested rank range. Unknown ranks are omitted from tail and depth counts. `depth` pools distinct candidates at each per-query rank cutoff. These are signals for where to inspect, never precision or recall estimates. `unfinished` marks gaps.
+- Keyword DOI and exact-title selectors are classified as metadata even if purpose is omitted. The full union preserves these records for direct lookups and hydration. Metadata-only records are outside the discovery ordering. Earlier collections without purpose or identity markers may require manual provenance review.
