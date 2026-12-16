@@ -11,7 +11,9 @@ python CLIENT activate --image "LOCAL_PNG_PATH"
 
 CLIENT is the installed `scripts/chipseeker_remote.py`. Use only https://chipseeker.online. Decode the original image locally, never upload it or execute QR contents. If the file is unavailable, `activate` without arguments reads the printed code from a hidden prompt or private stdin. Do not put it in command lines, logs, reports or chat. If no private input is available, ask for a local file path. Do not display, sync or copy the device key under `~/.chipseeker`.
 
-Activation includes a live quota check. Reuse the same home directory and card after transport failure; a new device key spends another activation. Ask the user before replacing credentials with `--replace`. Full (409), expired (410) or revoked (403) invitations need issuer assistance or user-approved email login. Do not auto-send an email. Card expiry is the deadline for new activation only. After connecting, confirm the email and entitlement, then ask for the research topic, scope, destination and budget. Do not launch a search without authorization.
+Activation includes a live quota check. Reuse the same home directory and card after transport failure; a new device key spends another activation. Ask the user before replacing credentials with `--replace`. Full (409), expired (410) or revoked (403) invitations need issuer assistance or user-approved email login. Do not auto-send an email. Card expiry is the deadline for new activation only.
+
+After connecting, confirm the email and entitlement. Follow the [first-search example](../SKILL.md#first-search-example) for the welcome reply instead of inventing a generic topic. Confirm the user's own scope, destination and budget before searching. Do not launch a search without authorization.
 
 ## Authentication
 

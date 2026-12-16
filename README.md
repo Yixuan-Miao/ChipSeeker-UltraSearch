@@ -12,7 +12,7 @@ Send your agent:
 
 Then, for example:
 
-> UltraSearch pulsed cryogenic LNAs for superconducting-qubit readout. Save the results under D:\Research. Prioritize measured circuits, but retain clearly identified measurement-method papers when directly useful.
+> I'm designing a 12-bit, 1 MS/s SAR ADC for sensor readout. How can I reduce nonlinearity from capacitor mismatch without digital calibration? Use ChipSeeker UltraSearch to shortlist papers from the past five years with measured silicon. Group them by technique and include measured INL, SNDR, power and links to the original papers.
 
 For Gmail, check Spam and search for `in:anywhere subject:ChipSeeker`. Use only the latest unused six-digit code. You can also configure your API key privately. Do not share passwords, app passwords, codes or keys in public issues, screenshots or examples.
 
@@ -25,7 +25,7 @@ When the user requests installation or connection, perform the work with the ava
 3. Read `SKILL.md` at the installed path and follow it in the current conversation. A new chat is not required to connect.
 4. For a personal card use `activate --image PATH` as documented in the installed Skill. Otherwise configure the bundled `scripts/chipseeker_remote.py` using the user-supplied key, preferably through process-scoped `CHIPSEEKER_API_KEY`, and check `quota`. Do not echo credentials or store them in the repository or research output.
 5. For email-only login, use `auth-send`, ask for the verification code, then use `auth-verify`. Retrieve the existing key; do not reset it.
-6. If a topic and output path were also supplied, confirm the search objective and clarify material scope ambiguities before spending search credits. Do not ask again if the user's preference is already clear. Otherwise report connection status and balance briefly.
+6. Report connection status and balance briefly. If no topic was supplied, follow the installed Skill's [first-search example](skills/chipseeker-ultra-search/SKILL.md#first-search-example). Never run an example without authorization. For an actual topic, clarify only material scope ambiguities before spending search credits.
 
 ```text
 git clone https://github.com/Yixuan-Miao/ChipSeeker-UltraSearch.git
