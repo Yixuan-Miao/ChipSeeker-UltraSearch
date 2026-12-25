@@ -1,5 +1,10 @@
 # Research Folder and Paired Reports
 
+The canonical layout lives in `assets/report.html` alongside `report.css` and `report.js`.
+Provide structured data to the renderer; do not interpolate untrusted metadata into HTML.
+Keep the layout consistent between agents and across topics. Open the generated report offline
+and check its counts and source links against the curated list before delivery.
+
 The user's path is the parent, not a dumping ground for individual result files. Create a short topic subfolder first. Keep only the two human reports and one AI-data folder at its top level:
 
 ```text

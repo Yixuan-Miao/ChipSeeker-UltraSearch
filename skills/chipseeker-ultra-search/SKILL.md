@@ -97,6 +97,12 @@ If a budget, outage or time limit interrupts the planned research, deliver a par
 
 ## 6. Deliver a Clean, Evidence-Bounded Result
 
+For every saved report, use the bundled renderer and the fixed offline template `assets/report.html`.
+Do not hand-write a replacement HTML page or change its visual structure per topic. Write the curated
+data once, including a concise Chinese conclusion, concrete relevance reasons, measurement evidence,
+source links and material gaps. Preserve the user's language preference. Run `research_output.py render`,
+check both formats and counts, and flag missing evidence instead of filling gaps with estimates.
+
 For a direct lookup or a chat-only list, return the requested papers in the conversation. For a saved search report use `scripts/research_output.py` and [reports.md](references/reports.md). Under the user's parent path, create `芯寻_<concise-topic>` containing only:
 
 ```text

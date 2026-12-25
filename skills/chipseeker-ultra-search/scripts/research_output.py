@@ -11,6 +11,7 @@ import unicodedata
 import uuid
 from datetime import datetime
 from pathlib import Path
+from string import Template
 from urllib.parse import quote, urlsplit
 
 
@@ -465,20 +466,14 @@ def render_html(model):
     if model["audit"]:
         entries = ''.join(f'<tr><td>{esc(d.get("title"))}</td><td>{esc(d.get("label") or d.get("decision"))}</td><td>{esc(d.get("reason") or d.get("reason_zh"))}</td></tr>' for d in model["audit"])
         audit = f'<section class="limitations"><details><summary>筛选审计</summary><div class="audit-table"><table><thead><tr><th>论文</th><th>决定</th><th>证据与边界</th></tr></thead><tbody>{entries}</tbody></table></div></details></section>'
-    return f'''<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>结果报告 · {esc(model['title'])}</title><style>{css}</style></head>
-<body><main><header><div class="brand"><img src="data:image/jpeg;base64,{logo}" alt="ChipSeeker 标志" width="112" height="48">芯寻 <span>UltraSearch</span></div><h1>{esc(model['title'])}</h1><div class="header-meta"><span>{esc(model['date'])} · 论文检索结果</span>{goal_meta}<a href="{quote(MD_NAME)}">Markdown</a></div>{intro}</header>
-<section class="stats" aria-label="检索统计">{stats}</section><p class="status {'partial' if model['partial'] else 'complete'}">{status_text(model)}</p>
-<section class="results" aria-labelledby="results-heading"><div class="section-heading"><h2 id="results-heading">论文结果</h2><span id="visible-count" aria-live="polite">{len(model['papers'])} / {len(model['papers'])} 篇</span></div>
-<form class="filters" id="filters" role="search"><label class="search-field">检索结果<input type="search" id="search" placeholder="题目、作者、摘要、DOI" autocomplete="off"></label>
-<label>Venue<select id="venue"><option value="">全部</option>{options(venues)}</select></label>
-<label>优先级<select id="stars"><option value="0">全部</option><option value="5">五星</option><option value="4">四星及以上</option><option value="3">三星及以上</option></select></label>
-<label>来源<select id="origin"><option value="">全部</option>{options(origins)}</select></label>
-<label>排序<select id="sort"><option value="default">推荐顺序</option><option value="stars">优先级</option><option value="year">年份最新</option><option value="relevance">Lite相关性</option></select></label><button type="reset">重置</button></form>
-<noscript><p class="muted">JavaScript未启用，以下展示全部论文。</p></noscript>
-<div id="paper-list">{''.join(articles)}</div><p id="no-results" hidden>没有符合筛选条件的论文。</p></section>{supplementary}
-{audit}<section class="limitations"><h2>检索范围与限制</h2>{''.join(limitations)}<p class="muted">星级与保留理由为AI阅读建议，不代表论文质量认证。原始摘要与全文核对范围逐篇标注。PDF访问取决于来源权限。</p></section>
-<footer>芯寻 UltraSearch · <a href="{quote(MD_NAME)}">结果报告.md</a> · <a href="{quote(DATA_DIR)}/">检索数据</a></footer></main><script>{js}</script></body></html>'''
+    template = Template((ASSETS / "report.html").read_text(encoding="utf-8"))
+    return template.substitute(
+        title=esc(model["title"]), date=esc(model["date"]), css=css, js=js, logo=logo, goal_meta=goal_meta,
+        markdown=quote(MD_NAME), data_dir=quote(DATA_DIR), intro=intro, stats=stats,
+        state="partial" if model["partial"] else "complete", status=status_text(model), count=len(model["papers"]),
+        venues=options(venues), origins=options(origins), articles="".join(articles), supplementary=supplementary,
+        audit=audit, limitations="".join(limitations),
+    )
 
 
 def render_workspace(workspace, *, overwrite=False):

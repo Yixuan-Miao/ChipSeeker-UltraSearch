@@ -24,6 +24,7 @@ class InstallTests(unittest.TestCase):
             self.assertTrue((destination / "scripts" / "card_client.py").is_file())
             self.assertTrue((destination / "scripts" / "research_output.py").is_file())
             self.assertTrue((destination / "assets" / "report.css").is_file())
+            self.assertTrue((destination / "assets" / "report.html").is_file())
             self.assertTrue((destination / "assets" / "chipseeker_logo.jpg").is_file())
             self.assertTrue((destination / "references" / "search-strategy.md").is_file())
             result = subprocess.run([sys.executable, str(client), "--help"], capture_output=True, text=True)
