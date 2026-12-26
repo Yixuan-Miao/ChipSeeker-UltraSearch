@@ -190,11 +190,12 @@ def _backoff(error, attempt):
     return max(error.retry_after, min(30, 2 ** min(attempt + 1, 5)) + random.uniform(0, 0.5))
 
 
-def remote_search(payload, timeout=900, poll_seconds=2.0, *, job_id="", on_state=None):
+def remote_search(payload, timeout=900, poll_seconds=None, *, job_id="", on_state=None):
     payload = dict(payload)
     payload.setdefault("client_request_id", uuid.uuid4().hex)
     deadline = time.monotonic() + max(30, int(timeout))
     transport_failures = 0
+    polls = 0
     while time.monotonic() < deadline:
         try:
             if not job_id:
@@ -233,7 +234,12 @@ def remote_search(payload, timeout=900, poll_seconds=2.0, *, job_id="", on_state
             raise RemoteError(message, status_code, state)
         if status not in {"queued", "running"}:
             raise RemoteError(f"Unrecognized search job status: {status}", 502, state)
-        time.sleep(max(0.5, float(poll_seconds)))
+        # Sample short jobs sooner, then settle back to normal polling under load.
+        delay = poll_seconds
+        if delay is None:
+            delay = 2.0 if state.get("ahead") else (0.5, 0.8, 1.2, 2.0)[min(polls, 3)]
+        time.sleep(max(0.5, float(delay)))
+        polls += 1
     raise RemoteError(f"ChipSeeker search job {job_id} timed out locally; retry with the same checkpoint.", 504)
 
 

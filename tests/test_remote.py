@@ -18,6 +18,17 @@ def completed():
     return {"job_id": "job-1", "status": "done", "result": {"results": [], "result_count": 0}}
 
 
+def test_fast_polling_backs_off_and_preserves_explicit_interval(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(remote.time, "sleep", sleeps.append)
+    for interval, expected in [(None, [0.5, 0.8, 1.2, 2.0]), (3, [3.0]*4)]:
+        responses = iter([{"status": "running"}]*4 + [completed()])
+        monkeypatch.setattr(remote, "api_request", lambda *_, **kwargs: next(responses))
+        remote.remote_search({}, job_id="job-1", poll_seconds=interval)
+        assert sleeps == expected
+        sleeps.clear()
+
+
 def test_poll_502_recovers_same_job_without_resubmitting(monkeypatch):
     calls, sleeps = [], []
 
