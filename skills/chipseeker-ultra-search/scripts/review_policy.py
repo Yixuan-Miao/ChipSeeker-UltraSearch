@@ -22,6 +22,7 @@ DECISION_LABELS = {
     "manual_exclusion": "用户手动排除",
     "system_contribution": "主贡献为系统或其他电路",
     "outside_window": "超出时间窗",
+    "outside_library": "仅查芯寻库，本条为库外来源",
     "source_priority": "来源优先级不符",
     "off_topic": "与目标电路相关性不足",
     "requirement_not_met": "不满足明确要求",
@@ -41,6 +42,19 @@ UNITS = {
 
 def _date(value):
     return date.fromisoformat(str(value)[:10])
+
+
+def _valid_bounds(item):
+    bounds = [name for name in ("min", "max", "gt", "lt") if name in item]
+    if not bounds:
+        return True
+    if not item.get("unit") or any(not _numeric(item[key]) for key in bounds):
+        return False
+    if ("min" in item and "gt" in item) or ("max" in item and "lt" in item):
+        return False
+    low = item.get("min", item.get("gt", -math.inf))
+    high = item.get("max", item.get("lt", math.inf))
+    return low < high or (low == high and "min" in item and "max" in item)
 
 
 def resolve_policy(policy=None, generated_at=None):
@@ -72,6 +86,8 @@ def resolve_policy(policy=None, generated_at=None):
         "requirements": [],
     }
     resolved.update(options)
+    if resolved.get("library_only"):
+        resolved["external_check"] = False
     if "years" in options:
         first, last = options["years"]
         resolved["start_date"] = date(int(first), 1, 1).isoformat()
@@ -90,8 +106,7 @@ def resolve_policy(policy=None, generated_at=None):
     if (not isinstance(requirements, list) or any(
         not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"].strip()
         or item.get("unit") not in {None, *UNITS}
-        or any(key in item and (not _numeric(item[key]) or not item.get("unit")) for key in ("min", "max"))
-        or ("min" in item and "max" in item and item["min"] > item["max"])
+        or not _valid_bounds(item)
         for item in requirements
     ) or len({item["id"] for item in requirements}) != len(requirements)):
         raise ValueError("requirements need unique IDs and valid typed bounds")
@@ -240,15 +255,22 @@ def assess_requirements(requirements, observations):
                 if not observed or observed[0] != expected[0] or not _numeric(value):
                     continue
                 value = value * observed[1] / expected[1]
-            elif value is None:
+            elif value is None or (isinstance(req.get("equals"), bool) and type(value) is not bool):
                 continue
             applicable.append({**fact, "evidence": sources})
             verdicts.append(("min" not in req or value >= req["min"])
                             and ("max" not in req or value <= req["max"])
+                            and ("gt" not in req or value > req["gt"])
+                            and ("lt" not in req or value < req["lt"])
                             and ("equals" not in req or value == req["equals"]))
         results.append({"id": req["id"], "status": "met" if any(verdicts) else "not_met" if verdicts else "unknown",
                         "observations": applicable})
     return results
+
+
+def _external_only(paper):
+    return (paper.get("source_in_current_corpus") is False
+            or (paper.get("origin") == "external_primary_source" and paper.get("source_in_current_corpus") is not True))
 
 
 def evaluate_candidate(paper, policy):
@@ -270,8 +292,8 @@ def evaluate_candidate(paper, policy):
                  and evidence.get("measured_target") is True and citations)
     reasons = []
     requirements = assess_requirements(policy.get("requirements") or [], evidence.get("observations") or {})
-    if policy.get("library_only") and paper.get("origin") == "external_primary_source" and paper.get("source_in_current_corpus") is not True:
-        reasons.append("source_priority")
+    if policy.get("library_only") and _external_only(paper):
+        reasons.append("outside_library")
     if strict and evidence.get("contribution") in {"system", "supporting_module", "other_circuit"} and citations:
         reasons.append("system_contribution")
     if limited_dates and in_window is False:
@@ -319,6 +341,9 @@ def apply_review_policy(payload, *, exclusions=None):
     result = deepcopy(payload)
     policy = resolve_policy(result.get("review_policy"), result.get("generated_at"))
     result["review_policy"] = policy
+    if policy.get("library_only"):
+        result["supplementary_reading"] = [p for p in result.get("supplementary_reading") or []
+                                           if not _external_only(p)]
     result.setdefault("manual_exclusions", []).extend(deepcopy(exclusions or []))
     papers = result.get("papers") or []
     versions = _version_module()
@@ -340,6 +365,12 @@ def apply_review_policy(payload, *, exclusions=None):
     ledger = result["manual_exclusions"]
     _expand_version_exclusions(ledger, result.get("version_relations") or [])
     audit = {tuple(row["publication_ids"]): row for row in result.get("screening_audit", [])}
+    # Hydration can add a DOI or change an ID. Narrow by shared identifiers,
+    # then check DOI precedence before replacing a previous decision.
+    audit_index = {}
+    for key in audit:
+        for identifier in key:
+            audit_index.setdefault(identifier, set()).add(key)
     retained = []
     displayed_works = set()
     evaluated = [(paper, evaluate_candidate(paper, policy)) for paper in papers]
@@ -370,12 +401,17 @@ def apply_review_policy(payload, *, exclusions=None):
                                 reasons=["output_limit"], eligibility="core", reason_zh=DECISION_LABELS["output_limit"])
         paper["review_decision"] = decision
         identifiers = publication_ids(paper)
-        # Remove the previous audit identity after metadata hydration gains DOI.
-        for old_key in list(audit):
-            if _matches_exclusion(paper, {"publication_ids": list(old_key)}):
+        candidates = {key for identifier in identifiers for key in audit_index.get(identifier, ())}
+        for old_key in candidates:
+            if _matches_exclusion(paper, {"publication_ids": old_key}):
                 del audit[old_key]
-        audit[tuple(identifiers)] = {"publication_ids": identifiers, "title": paper.get("title"),
-                                     "doi": paper.get("doi"), "work_id": _work_id(paper), **decision}
+                for identifier in old_key:
+                    audit_index[identifier].discard(old_key)
+        key = tuple(identifiers)
+        for identifier in key:
+            audit_index.setdefault(identifier, set()).add(key)
+        audit[key] = {"publication_ids": identifiers, "title": paper.get("title"),
+                      "doi": paper.get("doi"), "work_id": _work_id(paper), **decision}
     result["papers"] = retained
     result["screening_audit"] = list(audit.values())
     result["screening_summary"] = {"retained_publications": len(retained), "displayed_works": len(displayed_works),
@@ -400,7 +436,7 @@ def query_observation(query):
     if state != "completed":
         return "not_run"
     count = int(query.get("result_count") or 0)
-    if query.get("possibly_truncated") or count >= int(query.get("top_k") or 200):
+    if query.get("possibly_truncated", count >= int(query.get("top_k") or 200)):
         return "truncated"
     if count == 0:
         return "index_no_records" if query.get("identity_lookup") else "completed_zero_results"
@@ -460,15 +496,17 @@ def plan_gap_checks(branches=(), queries=(), source_checks=(), *, reference_lead
                           "client_request_id": query.get("client_request_id")})
         if (state == "truncated" and not query.get("identity_lookup")
                 and query.get("purpose", "discovery") == "discovery" and query.get("query_role") != "metadata"):
-            branch = by_query.get(query.get("query_id"), {})
-            if branch.get("resolved") is True or (branch.get("qualified_gain") == 0 and not branch.get("tail_promising")):
+            branch = {**by_query.get(query.get("query_id"), {}), **(query.get("screening_hint") or {})}
+            if branch.get("resolved") is True or (branch.get("qualified_gain") == 0 and branch.get("tail_promising") is False):
                 continue
             years = query.get("years") or []
             split = branch.get("partition_by") or ("years" if len(years) == 2 and years[0] < years[1] else "venue_or_technical_branch")
             plans.append({"cache_key": "split:" + str(query.get("query_id")), "action": "partition_query",
                           "reason": "truncated", "query_id": query.get("query_id"), "partition_by": split,
                           "priority": branch.get("priority", 1), "api_cost": branch.get("partition_cost", 1)})
-    observed_query_ids = {entry["query_id"] for entry in observations if entry["state"] != "not_run"}
+    observed_query_ids = {entry["query_id"] for entry in observations
+                          if entry["state"] in {"completed_visible_results", "completed_zero_results",
+                                                "index_no_records", "truncated"}}
     branch_observations = []
     for branch in branches:
         branch_observations.append({

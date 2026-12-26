@@ -40,8 +40,16 @@ def topic_name(value):
     return "芯寻_" + value
 
 
-def init_workspace(parent, name, *, resume=False):
+def init_workspace(parent, name, *, resume=False, baseline=None):
+    if baseline and resume:
+        raise ValueError("Use --resume for the same run or --baseline for a fresh update, never both.")
+    if baseline:
+        from research_history import FILE, snapshot
+        previous = Path(baseline).expanduser().resolve()
+        history = snapshot(previous / DATA_DIR)
     parent = Path(parent).expanduser().resolve()
+    if baseline and parent.is_relative_to(previous):
+        raise ValueError("Keep the new search outside the previous workspace.")
     parent.mkdir(parents=True, exist_ok=True)
     stem = topic_name(name)
     workspace = parent / stem
@@ -54,6 +62,9 @@ def init_workspace(parent, name, *, resume=False):
         raise ValueError("The topic folder must be a direct child of the requested parent.")
     workspace.mkdir(exist_ok=resume)
     (workspace / DATA_DIR).mkdir(exist_ok=True)
+    if baseline:
+        with (workspace / DATA_DIR / FILE).open("x", encoding="utf-8") as stream:
+            json.dump(history, stream, ensure_ascii=False, indent=2)
     return workspace
 
 
@@ -89,15 +100,29 @@ def external_links(paper):
     return links
 
 
-def local_pdf(paper, workspace):
+def local_pdf(paper, workspace, index):
+    # A curated record may be rebuilt from only its DOI. Always recheck the manifest,
+    # never use a stale cached page range or trust a supplied file URI.
+    match = index.lookup(paper) if index else None
+    cached = paper.pop("local_pdf", None)
+    if match:
+        paper["local_pdf"] = match
+        paper["local_pdf_path"] = match["path"]
+        label = "本地PDF"
+        if match["match"] != "single":
+            label += f" · 第 {match['page_start']}–{match['page_end']} 页"
+        return label, match["uri"]
     raw = paper.get("local_pdf_path")
-    if not raw:
+    if isinstance(cached, dict) and cached.get("path") == raw:
+        paper.pop("local_pdf_path", None)
+        return None
+    if not isinstance(raw, str) or not raw:
         return None
     path = Path(raw).expanduser()
     if not path.is_absolute():
         path = workspace / path
     path = path.resolve()
-    return path if path.suffix.lower() == ".pdf" and path.is_file() else None
+    return ("本地PDF", path.as_uri()) if path.suffix.lower() == ".pdf" and path.is_file() else None
 
 
 def text(value):
@@ -157,6 +182,29 @@ def discovery_trace(paper):
     return " · ".join(ids[:4]) + (f" · 另 {len(ids) - 4} 项见检索数据" if len(ids) > 4 else "")
 
 
+def _coverage_notes(payload, remaining):
+    notes = list(payload.get("report_notes_zh") or [])
+    if (payload.get("review_policy") or {}).get("library_only"):
+        notes.append("本次仅查芯寻论文库，未做库外补查。")
+    unrun = [str(q["query_id"]) for q in payload.get("searches") or []
+             if q.get("query_id") and q.get("status") == "not_run"]
+    if unrun:
+        notes.append(f"计划中尚未执行 {len(unrun)} 项查询：" + "、".join(unrun[:3]) + "。")
+    if remaining:
+        reasons = {"source_unavailable": "来源暂不可用", "failed": "查询失败", "pending": "等待结果",
+                   "budget_exhausted": "已达预算", "next_round": "待下一轮", "truncated": "待拆分复查",
+                   "sparse_branch": "覆盖不足", "specialist_formal_source_missing": "正式来源待查",
+                   "benchmark_or_citation_or_author_lead": "引用线索待核验"}
+        highlights = []
+        for gap in sorted(remaining, key=lambda g: -g.get("priority", 1))[:3]:
+            name = gap.get("source_id") or gap.get("lead_id") or gap.get("branch_id") or gap.get("query_id")
+            reason = next((reasons[k] for k in (gap.get("previous_status"), gap.get("status"), gap.get("reason"))
+                           if k in reasons), "待核验")
+            highlights.append(f"{name}（{reason}）")
+        notes.append(f"尚有 {len(remaining)} 项缺口检查，优先核对：" + "、".join(highlights) + "。")
+    return notes
+
+
 def normalize_report(payload, workspace):
     if not isinstance(payload, dict) or not isinstance(payload.get("papers"), list):
         raise ValueError("papers.json must be an object containing a curated papers list.")
@@ -214,6 +262,8 @@ def normalize_report(payload, workspace):
     summary = payload.get("summary") or {}
     if not isinstance(summary, dict):
         raise ValueError("summary must be an object.")
+    from local_pdf_index import local_index
+    pdf_index = local_index()
     rows = []
     for index, item in enumerate(payload["papers"], 1):
         if not isinstance(item, dict) or not text(item.get("title")).strip():
@@ -226,14 +276,15 @@ def normalize_report(payload, workspace):
         row["_origin"] = source_label(item)
         row["_evidence"] = knowledge_label(item)
         row["_links"] = external_links(item)
-        row["_local_pdf"] = local_pdf(item, workspace)
+        row["_local_pdf"] = local_pdf(row, workspace, pdf_index)
         row["_versions"] = []
         for version in item.get("versions") or []:
             version = dict(version)
             version["_venue"] = text(version.get("venue_name") or version.get("venue") or "未标注")
             version["_links"] = external_links(version)
-            version["_local_pdf"] = local_pdf(version, workspace)
+            version["_local_pdf"] = local_pdf(version, workspace, pdf_index)
             row["_versions"].append(version)
+        row["versions"] = row["_versions"]
         rows.append(row)
     def count(value):
         return len(value) if isinstance(value, list) else int(value or 0)
@@ -259,11 +310,12 @@ def normalize_report(payload, workspace):
         "papers": rows,
         "supplements": payload.get("supplementary_reading") or [],
         "failures": failures,
+        "incomplete": max(failures, unresolved),
         "partial": partial,
         "cost": cost,
         "balance": "∞" if finish.get("unlimited") is True else finish.get("credits_left"),
         "report_summary": text(payload.get("report_summary_zh") or summary.get("report_summary_zh")),
-        "report_notes": [*(payload.get("report_notes_zh") or []), *([f"仍有 {len(remaining_gaps)} 项有目标的缺口检查待完成，具体任务与回执见结构化数据。"] if remaining_gaps else [])],
+        "report_notes": _coverage_notes(payload, remaining_gaps),
         "audit": payload.get("screening_audit") or [],
         "review_policy": payload.get("review_policy"),
         "manual_exclusions": payload.get("manual_exclusions") or [],
@@ -282,7 +334,8 @@ def version_markdown(paper):
     lines = []
     for version in paper["_versions"]:
         scope = version.get("scope_note_zh") or version.get("evidence_limit_zh") or ""
-        lines.append(f"**关联正式版本** · {md(version.get('year'))} · {md(version['_venue'])} · {md(version['title'])} {markdown_links(version)} {md(scope)}")
+        change = f" · {md(version['_publication_label'])}" if version.get("_publication_label") else ""
+        lines.append(f"**关联正式版本**{change} · {md(version.get('year'))} · {md(version['_venue'])} · {md(version['title'])} {markdown_links(version)} {md(scope)}")
         if version.get("measurement_note_zh"):
             lines.append(md(version["measurement_note_zh"]))
     for relation in paper.get("version_relations") or []:
@@ -296,7 +349,8 @@ def version_markdown(paper):
 def version_html(paper):
     parts = []
     for version in paper["_versions"]:
-        parts.append(f'<div class="version"><strong>关联正式版本</strong><p>{esc(version.get("year"))} · {esc(version["_venue"])}</p><p>{esc(version["title"])}</p><nav class="paper-links">{html_links(version)}</nav><p class="muted">{esc(version.get("scope_note_zh") or version.get("evidence_limit_zh"))}</p></div>')
+        change = f' · {esc(version["_publication_label"])}' if version.get("_publication_label") else ""
+        parts.append(f'<div class="version"><strong>关联正式版本{change}</strong><p>{esc(version.get("year"))} · {esc(version["_venue"])}</p><p>{esc(version["title"])}</p><nav class="paper-links">{html_links(version)}</nav><p class="muted">{esc(version.get("scope_note_zh") or version.get("evidence_limit_zh"))}</p></div>')
         if version.get("measurement_note_zh"):
             parts.append(f'<p class="muted">{esc(version["measurement_note_zh"])}</p>')
     for relation in paper.get("version_relations") or []:
@@ -313,13 +367,15 @@ def stat_items(model):
         (len(model["papers"]), "研究工作" if model["review_policy"] else "保留论文"),
         (summary.get("unique_papers", "未记录"), "去重候选"),
         (summary.get("successful_queries", "未记录"), "成功查询"),
-        (model["failures"], "未完成查询"),
+        (model["incomplete"], "未完成查询"),
     ]
 
 
 def status_text(model):
     if model["partial"]:
-        return f"本轮仍有{model['failures']}项查询未完成，结果为部分检索记录，不代表已搜全。" if model["failures"] else "本轮检索尚未完成，不代表已搜全。"
+        return f"本轮检索尚未完成：{model['failures']} 项请求失败或等待结果，详见检索记录。" if model["failures"] else "本轮检索尚未完成，不代表已搜全。"
+    if not model["summary"].get("successful_queries") and not model["searches"]:
+        return "本报告依据已有题录整理，未记录本轮成功的检索请求。"
     return "本轮检索已完成；不承诺穷尽所有文献。"
 
 
@@ -329,9 +385,10 @@ def search_goal_label(model):
 
 
 def markdown_links(paper):
-    links = [f"[{label}](<{url}>)" for label, url in paper["_links"]]
+    links = [f"[{md(label)}](<{url}>)" for label, url in paper["_links"]]
     if paper["_local_pdf"]:
-        links.append(f"[本地PDF](<{paper['_local_pdf'].as_posix()}>)")
+        label, url = paper["_local_pdf"]
+        links.insert(0, f"[{label}](<{url}>)")
     return " · ".join(links) or "未确认有效链接"
 
 
@@ -342,14 +399,18 @@ def render_markdown(model):
     lines.append("；".join(f"{label}：{value}" for value, label in stat_items(model)) + "。")
     if model["report_summary"]:
         lines.extend(["", model["report_summary"]])
+    if model.get("change_summary"):
+        lines.extend(["", model["change_summary"]])
     lines.extend(["", "## 论文导航", "", "星级表示本方向的阅读优先级。相关性解释为AI判断；原始摘要与核实范围另行标注。", "", "|编号|重要性|年份 / Venue|论文题目|为什么保留|链接|", "|---|---|---|---|---|---|"])
     for p in model["papers"]:
         rating = "★" * p["_stars"] if p["_stars"] else "未评级"
         reason = text(p.get("why_keep_zh") or "未提供保留理由")
         match = text(p.get("match_description_zh"))
-        lines.append(f"|[{p['_id']}](#{p['_id'].lower()})|{rating}|{md(p.get('year'))} / {md(p['_venue'])}|{md(p['title'])}|{md(match + '。' if match else '')}{md(reason)}|{markdown_links(p)}|")
+        change = f"**{md(p['_publication_label'])}** · " if p.get("_publication_label") else ""
+        lines.append(f"|[{p['_id']}](#{p['_id'].lower()})|{rating}|{md(p.get('year'))} / {md(p['_venue'])}|{change}{md(p['title'])}|{md(match + '。' if match else '')}{md(reason)}|{markdown_links(p)}|")
         for version in p["_versions"]:
-            lines.append(f"|↳||||{md(version.get('year'))} · {md(version['_venue'])} · {md(version['title'])}|{markdown_links(version)}|")
+            badge = md(version.get("_publication_label") or "")
+            lines.append(f"|↳||{md(version.get('year'))} / {md(version['_venue'])}|{md(version['title'])}|{badge}|{markdown_links(version)}|")
     lines.extend(["", "## 逐篇信息", ""])
     for p in model["papers"]:
         lines.extend([f'<a id="{p["_id"].lower()}"></a>', f"### {p['_id']} · {md(p['title'])}", "", f"作者：{md(p['_authors'] or '未提供')}。", "", f"{md(p.get('year'))} · {md(p['_venue'])} · {p['_origin']} · {p['_evidence']}", "", f"**为什么保留：** {md(p.get('why_keep_zh') or '未提供')}", ""])
@@ -371,7 +432,7 @@ def render_markdown(model):
     if model["supplements"]:
         lines.extend(["## 补充阅读", ""])
         for p in model["supplements"]:
-            links = " · ".join(f"[{label}](<{url}>)" for label, url in external_links(p))
+            links = " · ".join(f"[{md(label)}](<{url}>)" for label, url in external_links(p))
             lines.extend([f"- **{md(p.get('title'))}**，{md(p.get('year'))}，{md(authors_text(p.get('authors')))}。{md(p.get('why_keep_zh'))} {links}", ""])
     if model["audit"]:
         lines.extend(["## 筛选审计", "", "|论文|决定|证据与边界|", "|---|---|---|"])
@@ -396,14 +457,17 @@ def render_markdown(model):
 
 
 def html_links(paper):
-    links = [f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{label}</a>' for label, url in paper["_links"]]
+    links = [f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(label)}</a>' for label, url in paper["_links"]]
     if paper["_local_pdf"]:
-        links.append(f'<a href="{esc(paper["_local_pdf"].as_uri())}">本地PDF</a>')
+        label, url = paper["_local_pdf"]
+        links.insert(0, f'<a class="local-pdf" target="_blank" rel="noopener noreferrer" href="{esc(url)}">{esc(label)}</a>')
     return "".join(links) or '<span class="muted">有效链接未确认</span>'
 
 
 def render_html(model):
     articles = []
+    venues, origins = set(), set()
+    has_local = False
     for index, p in enumerate(model["papers"]):
         try:
             year = int(p.get("year", 0))
@@ -416,8 +480,16 @@ def render_html(model):
             relevance = float(relevance) if relevance is not None else -1
         except (TypeError, ValueError):
             relevance = -1
-        search = " ".join(text(p.get(key)) for key in ("title", "why_keep_zh", "match_description_zh", "abstract", "doi")) + " " + p["_authors"] + " " + p["_venue"]
-        search += " " + " ".join(" ".join(text(v.get(k)) for k in ("title", "doi", "year", "venue", "venue_name", "authors")) for v in p["_versions"])
+        search = " ".join(text(p.get(key)) for key in ("why_keep_zh", "match_description_zh"))
+        search += " " + " ".join(" ".join(text(v.get(k)) for k in ("title", "doi", "year", "venue", "venue_name", "authors", "abstract")) for v in [p, *p["_versions"]])
+        facets = []
+        for member in [p, *p["_versions"]]:
+            venue, origin, local = member["_venue"], source_label(member), bool(member["_local_pdf"])
+            venues.add(venue)
+            origins.add(origin)
+            has_local = has_local or local
+            facets.append([venue, origin, local])
+        badge = f'<strong class="change">{esc(p["_publication_label"])}</strong>' if p.get("_publication_label") else ""
         abstract = ""
         if p.get("abstract"):
             label = "原始摘要" if p.get("abstract_kind") == "source_abstract" else "摘要（来源未确认）"
@@ -427,21 +499,24 @@ def render_html(model):
         tier = f' · {esc(p["venue_tier"])}' if p.get("venue_tier") else ""
         rating = "★" * p["_stars"] if p["_stars"] else "未评级"
         caveat = f'<p class="evidence"><strong>证据边界</strong>{esc(p["evidence_limit_zh"])}</p>' if p.get("evidence_limit_zh") else ""
-        articles.append(f'''<article class="paper" id="{p['_id'].lower()}" data-order="{index}" data-stars="{p['_stars']}" data-year="{year}" data-venue="{esc(p['_venue'])}" data-origin="{esc(p['_origin'])}" data-relevance="{relevance}" data-search="{esc(search)}">
+        articles.append(f'''<article class="paper" id="{p['_id'].lower()}" data-order="{index}" data-stars="{p['_stars']}" data-year="{year}" data-facets="{esc(json.dumps(facets, ensure_ascii=False))}" data-change="{esc(p.get('work_change'))}" data-relevance="{relevance}" data-search="{esc(search)}">
 <div class="paper-index">{p['_id']}</div><div class="paper-content">
-<div class="paper-meta"><span>{esc(p.get('year'))} · {esc(p['_venue'])}{tier}</span><span class="stars" aria-label="阅读优先级 {p['_stars']} 星">{rating}</span><span class="origin">{esc(p['_origin'])}</span></div>
+<div class="paper-meta">{badge}<span>{esc(p.get('year'))} · {esc(p['_venue'])}{tier}</span><span class="stars" aria-label="阅读优先级 {p['_stars']} 星">{rating}</span><span class="origin">{esc(p['_origin'])}</span></div>
 <h2>{esc(p['title'])}</h2>{version_html(p)}<p class="authors">{esc(p['_authors'] or '作者未提供')}</p>
 <p class="match">{esc(p.get('match_description_zh'))}</p><p class="reason">{esc(p.get('why_keep_zh') or '保留理由未提供')}</p><p class="muted">{esc(p.get('version_additions_zh'))} {esc(p.get('measurement_note_zh'))}</p>
 {f'<p class="muted">发现路径：{esc(discovery_trace(p))}</p>' if discovery_trace(p) else ''}
 {caveat}<div class="paper-bottom"><nav class="paper-links" aria-label="{p['_id']}论文链接">{html_links(p)}</nav><span class="evidence-label">{esc(p['_evidence'])}</span></div>{abstract}</div></article>''')
-    venues = sorted({p["_venue"] for p in model["papers"]})
-    origins = sorted({p["_origin"] for p in model["papers"]})
+    quick = []
+    if model.get("changes"):
+        quick.append('<label><input type="checkbox" id="changed">只看变化</label>')
+    if has_local:
+        quick.append('<label><input type="checkbox" id="local">有本地 PDF</label>')
     options = lambda values: "".join(f'<option value="{esc(value)}">{esc(value)}</option>' for value in values)
     supplementary = ""
     if model["supplements"]:
         items = []
         for p in model["supplements"]:
-            links = " · ".join(f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{label}</a>' for label, url in external_links(p))
+            links = " · ".join(f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(label)}</a>' for label, url in external_links(p))
             items.append(f'<li><h3>{esc(p.get("title"))}</h3><p class="muted">{esc(p.get("year"))} · {esc(authors_text(p.get("authors")))}</p><p>{esc(p.get("why_keep_zh"))}</p><div>{links}</div></li>')
         supplementary = '<section class="supplement"><h2>补充阅读</h2><ul>' + "".join(items) + '</ul></section>'
     stats = "".join(f'<div><strong>{esc(value)}</strong><span>{label}</span></div>' for value, label in stat_items(model))
@@ -460,6 +535,8 @@ def render_html(model):
     js = (ASSETS / "report.js").read_text(encoding="utf-8")
     logo = base64.b64encode((ASSETS / "chipseeker_logo.jpg").read_bytes()).decode("ascii")
     intro = f'<p class="intro">{esc(model["report_summary"])}</p>' if model["report_summary"] else ""
+    if model.get("change_summary"):
+        intro += f'<p class="intro changes">{esc(model["change_summary"])}</p>'
     goal = search_goal_label(model)
     goal_meta = f"<span>检索目标：{esc(goal)}</span>" if goal else ""
     audit = ""
@@ -471,18 +548,26 @@ def render_html(model):
         title=esc(model["title"]), date=esc(model["date"]), css=css, js=js, logo=logo, goal_meta=goal_meta,
         markdown=quote(MD_NAME), data_dir=quote(DATA_DIR), intro=intro, stats=stats,
         state="partial" if model["partial"] else "complete", status=status_text(model), count=len(model["papers"]),
-        venues=options(venues), origins=options(origins), articles="".join(articles), supplementary=supplementary,
+        venues=options(sorted(venues)), origins=options(sorted(origins)), articles="".join(articles), supplementary=supplementary,
+        quick='<div class="quick">' + "".join(quick) + '</div>' if quick else "",
         audit=audit, limitations="".join(limitations),
     )
 
 
 def render_workspace(workspace, *, overwrite=False):
+    from research_history import annotate_report, load_baseline
+
     workspace = Path(workspace).expanduser().resolve()
     source = workspace / DATA_DIR / "papers.json"
-    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload = json.loads(source.read_text(encoding="utf-8-sig"))
+    baseline = load_baseline(workspace / DATA_DIR)
+    if baseline:
+        for key in ("manual_exclusions", "version_relations"):
+            existing = payload.setdefault(key, [])
+            existing.extend(item for item in baseline[key] if item not in existing)
     previous = workspace / DATA_DIR / "report-data.json"
     if previous.is_file():
-        saved = json.loads(previous.read_text(encoding="utf-8"))
+        saved = json.loads(previous.read_text(encoding="utf-8-sig"))
         for key in ("manual_exclusions", "version_relations"):
             combined = list(payload.get(key) or [])
             for entry in saved.get(key) or []:
@@ -494,6 +579,12 @@ def render_workspace(workspace, *, overwrite=False):
         for key in ("screening_audit", "gap_checks"):
             if key not in payload:
                 payload[key] = saved.get(key) or ([] if key == "screening_audit" else {})
+    if baseline:
+        payload.setdefault("review_policy", {})
+    if "review_policy" not in payload and (workspace / DATA_DIR / "queries.json").is_file():
+        from review_workflow import load_json
+        if load_json(workspace / DATA_DIR / "queries.json").get("library_only") is True:
+            payload["review_policy"] = {"library_only": True}
     if payload.get("schema") == "ultrasearch-screened-papers/v2" or "review_policy" in payload:
         from review_workflow import plan_review, prepare_review
 
@@ -504,9 +595,12 @@ def render_workspace(workspace, *, overwrite=False):
             payload["report_notes_zh"] = [*(payload.get("report_notes_zh") or []),
                                           f"{len(pending_review)} 项库外候选尚待证据筛选，未自动写入主表。"]
     model = normalize_report(payload, workspace)
+    if baseline:
+        annotate_report(model, baseline)
     structured = {
         "schema": "ultrasearch-report/v2", "generated_at": payload.get("generated_at"),
         "title": model["title"], "summary": model["summary"], "partial": model["partial"],
+        **({"changes": model["changes"]} if baseline else {}),
         "review_policy": model["review_policy"], "manual_exclusions": model["manual_exclusions"],
         "papers": [_public_record(p) for p in model["papers"]],
         "screening_audit": model["audit"], "version_relations": model["relations"],
@@ -529,7 +623,9 @@ def render_workspace(workspace, *, overwrite=False):
     finally:
         for temporary, _ in staged:
             temporary.unlink(missing_ok=True)
-    return {"workspace": str(workspace), "markdown": str(workspace / MD_NAME), "html": str(workspace / HTML_NAME), "retained_papers": len(model["papers"]), "partial": model["partial"]}
+    return {"workspace": str(workspace), "markdown": str(workspace / MD_NAME), "html": str(workspace / HTML_NAME), "retained_papers": len(model["papers"]),
+            "local_pdfs": sum(bool(p["_local_pdf"]) for paper in model["papers"] for p in [paper, *paper["_versions"]]),
+            "partial": model["partial"]}
 
 
 def exclude_publication(workspace, doi, reason):
@@ -537,8 +633,9 @@ def exclude_publication(workspace, doi, reason):
     from work_versions import normalize_doi
     workspace = Path(workspace).expanduser().resolve()
     path = workspace / DATA_DIR / "papers.json"
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    selected = next((p for p in payload["papers"] if normalize_doi(p.get("doi")) == normalize_doi(doi)), None)
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    selected = next((p for p in payload["papers"] if normalize_doi(doi)
+                     and normalize_doi(p.get("doi")) == normalize_doi(doi)), None)
     if selected is None:
         raise ValueError("The publication DOI must exist in this workspace's papers.json.")
     payload = record_manual_exclusion(payload, selected, reason)
@@ -587,6 +684,7 @@ def main():
     initialize.add_argument("--parent", required=True)
     initialize.add_argument("--name", required=True, help="AI-summarized concise topic name, not an arbitrary slug.")
     initialize.add_argument("--resume", action="store_true")
+    initialize.add_argument("--baseline", help="Previous topic workspace for an independent update, not a resume.")
     render = sub.add_parser("render")
     render.add_argument("--workspace", required=True)
     render.add_argument("--overwrite", action="store_true")
@@ -600,8 +698,13 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "init":
-            workspace = init_workspace(args.parent, args.name, resume=args.resume)
+            workspace = init_workspace(args.parent, args.name, resume=args.resume, baseline=args.baseline)
             result = {"workspace": str(workspace), "data_dir": str(workspace / DATA_DIR), "queries": str(workspace / DATA_DIR / "queries.json"), "checkpoints": str(workspace / DATA_DIR / "checkpoints"), "union": str(workspace / DATA_DIR / "union.json")}
+            if args.baseline:
+                from research_history import FILE, load_baseline
+                previous = load_baseline(workspace / DATA_DIR)
+                result.update(baseline=str(workspace / DATA_DIR / FILE), as_of=previous["as_of"],
+                              known_publications=len(previous["publications"]), previous_gaps=len(previous["previous_gaps"]))
         elif args.command == "exclude":
             result = exclude_publication(args.workspace, args.doi, args.reason)
         elif args.command == "review-next":

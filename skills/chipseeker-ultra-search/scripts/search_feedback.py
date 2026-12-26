@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict, deque
 import json
+import math
 from pathlib import Path
 import re
 import unicodedata
@@ -12,6 +13,34 @@ import unicodedata
 def _words(text):
     text = unicodedata.normalize("NFKC", str(text or "")).casefold()
     return " ".join(re.findall(r"[^\W_]+", text))
+
+
+def sample_rate_floor(plan):
+    scope = plan.get("scope")
+    value = scope.get("min_sample_rate_gsps") if isinstance(scope, dict) else None
+    if value is not None and (type(value) not in (float, int) or not math.isfinite(value) or value <= 0):
+        raise ValueError("scope.min_sample_rate_gsps must be a positive number in GS/s.")
+    return value
+
+
+_SAMPLE_RATE = re.compile(
+    r"(?<![\d.,])(\d+(?:\.\d+)?)\s*[-–]?\s*([kMGT])\s*(?:s(?:amples?)?\s*/\s*s|sps)\b",
+    re.IGNORECASE,
+)
+_AMBIGUOUS_RATE = re.compile(
+    r"\b(?:benchmark|compar(?:ed|ison)|previous|prior|sub[- ]?adc|per[- ]channel|per[- ]lane)\b"
+    r"|/\s*(?:ch(?:annel)?|lane)\b", re.IGNORECASE,
+)
+
+
+def _title_rate(title):
+    # A triage hint only: avoid guessing which of several rates is the aggregate.
+    text = unicodedata.normalize("NFKC", str(title or ""))
+    hits = _SAMPLE_RATE.findall(text)
+    if len(hits) != 1 or _AMBIGUOUS_RATE.search(text) or re.search(r"[<≤]\s*\d|\d\s*[×x]\s*\d", text):
+        return None
+    value, prefix = hits[0]
+    return float(value) * {"k": 1e-6, "m": 1e-3, "g": 1, "t": 1e3}[prefix.lower()]
 
 
 def title_facets(plan):
@@ -29,11 +58,18 @@ def title_facets(plan):
     return facets
 
 
-def _screen_order(rows, preferred):
+def _screen_order(rows, preferred, rates, floor):
     # Reserve every fourth turn for the best unseen original result. A narrow
     # title vocabulary must leave room for new terms and embedded circuits.
     baseline = deque(rows)
-    focused = deque(index for index in rows if index in preferred)
+    focused = [index for index in rows if index in preferred]
+    if floor is not None:
+        # Promote direct leads, then unknowns, then below-threshold hints. Keep
+        # the independent baseline queue intact for ambiguous or missing titles.
+        if not preferred:
+            focused = list(rows)
+        focused.sort(key=lambda i: 1 if i not in rates else 0 if rates[i] >= floor else 2)
+    focused = deque(focused)
     order = []
     seen = set()
     while len(order) < len(rows):
@@ -110,9 +146,11 @@ def _next_round(union, plan, signals):
     }
 
 
-def build_feedback(union, plan):
+def build_feedback(union, plan, *, data_dir=None):
     """Return 1-based indices into union.papers. Never rewrite or drop a discovery."""
     facets = title_facets(plan)
+    floor = sample_rate_floor(plan)
+    rates = {}
     searches = union["searches"]
     complete = {q["query_id"]: q for q in searches if q["status"] == "completed"
                 and q.get("purpose", "discovery") == "discovery" and not q.get("identity_lookup")
@@ -141,14 +179,21 @@ def build_feedback(union, plan):
             continue
         if all(complete[q].get("mode") == "keyword" for q in by_paper[index]):
             keyword_only.add(index)
-        title = " " + _words(paper.get("title")) + " "
-        tags = [name for name, terms in facets.items() if any(t in title for t in terms)]
+        raw_title = str(paper.get("title") or "")
+        if floor is not None:
+            rate = _title_rate(raw_title)
+            if rate is not None:
+                rates[index] = rate
+        title = " " + _words(raw_title) + " "
+        # Publisher exports can glue words such as Low-NoiseAmplifier.
+        spaced = " " + _words(re.sub(r"(?<=[a-z])(?=[A-Z][a-z])", " ", raw_title)) + " "
+        tags = [name for name, terms in facets.items() if any(t in title or t in spaced for t in terms)]
         for tag in tags:
             matched[tag] += 1
         if facets and len(tags) == len(facets):
             preferred.add(index)
 
-    order = _screen_order(by_paper, preferred)
+    order = _screen_order(by_paper, preferred, rates, floor)
     # Preserve the collector's operating-vs-comparison precedence in classified slots.
     slots = [pos for pos, idx in enumerate(order)
              if papers[idx-1].get("rate_evidence") in ("operating", "comparison")]
@@ -156,6 +201,19 @@ def build_feedback(union, plan):
     classified.sort(key=lambda idx: papers[idx-1]["rate_evidence"] != "operating")
     for pos, idx in zip(slots, classified):
         order[pos] = idx
+
+    # A circuit may be described only in an application paper's abstract.
+    # Keep both heads; prefer existing evidence before spending on hydration.
+    first_pass = list(dict.fromkeys(order[:20] + list(by_paper)[:20]))
+    evidence = {"local_pdf": [], "abstract": [], "missing_or_truncated": []}
+    for idx in first_pass:
+        item = papers[idx - 1]
+        if item.get("local_pdf"):
+            evidence["local_pdf"].append(idx)
+        elif str(item.get("abstract") or "").strip() and not item.get("abstract_truncated"):
+            evidence["abstract"].append(idx)
+        else:
+            evidence["missing_or_truncated"].append(idx)
 
     signals = []
     seen = set()
@@ -165,8 +223,7 @@ def build_feedback(union, plan):
         seen.update(hits)
         exclusive = {idx for idx in hits if len(by_paper[idx]) == 1}
         limit = int(query.get("top_k") or 0)
-        capped = bool(query.get("possibly_truncated") or
-                      (limit and (query.get("result_count") or 0) >= limit))
+        capped = bool(query.get("possibly_truncated", limit and (query.get("result_count") or 0) >= limit))
         tail = {idx for idx, rank in hits.items() if limit and rank and rank > 0.8 * limit}
         signals.append({
             "query_id": qid, "family": query.get("query_family") or qid,
@@ -180,8 +237,13 @@ def build_feedback(union, plan):
             "tail_all_facets": len(preferred & tail) if facets else None,
         })
 
+    comparison = {}
+    if data_dir and (Path(data_dir) / "search-baseline.json").is_file():
+        from research_history import load_baseline, prioritize
+        previous = load_baseline(Path(data_dir))
+        comparison["update"] = prioritize(previous, papers, order)
     return {
-        "schema": "chipseeker-search-feedback/v1",
+        "schema": "chipseeker-search-feedback/v1", **comparison,
         "union_generated_at": union.get("generated_at"),
         "index_base": 1,
         "next_round": _next_round(union, plan, signals),
@@ -195,12 +257,19 @@ def build_feedback(union, plan):
         "facet_counts": matched,
         "all_facets": sorted(preferred),
         "keyword_only": sorted(keyword_only),
+        "first_pass": first_pass,
+        "first_pass_evidence": evidence,
+        "title_rate_hints": [{"index": idx, "gsps": rates[idx], "at_least_floor": rates[idx] >= floor}
+                             for idx in order if idx in rates],
         "screen_order": order,
     }
 
 
 def main():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from chipseeker_remote import _write_json
+    from local_pdf_index import attach, local_index
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--union", required=True, type=Path)
@@ -211,7 +280,8 @@ def main():
         parser.error("Use a separate feedback output")
     plan = json.loads(args.query_spec.read_text("utf-8-sig")) if args.query_spec else {}
     union = json.loads(args.union.read_text("utf-8-sig"))
-    report = build_feedback(union, plan)
+    attach(union, local_index())
+    report = build_feedback(union, plan, data_dir=args.query_spec.parent if args.query_spec else args.union.parent)
     _write_json(args.output, report)
     print(f"{report['discovery_count']} discoveries, {len(report['unfinished'])} unfinished queries")
 

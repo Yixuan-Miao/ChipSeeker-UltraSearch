@@ -11,6 +11,8 @@ import hashlib
 import html
 import json
 import re
+import unicodedata
+from collections import defaultdict
 from copy import deepcopy
 from urllib.parse import unquote, urlsplit
 
@@ -295,6 +297,82 @@ def reference_title_key(title):
     return " ".join("gray" if word == "grey" else word for word in words)
 
 
+def _authors(paper):
+    raw = paper.get("authors") or []
+    if isinstance(raw, str):
+        raw = raw.split(";")
+    keys = []
+    for name in raw:
+        if not isinstance(name, str):
+            continue
+        name = "".join(c for c in unicodedata.normalize("NFKD", name.casefold()) if not unicodedata.combining(c))
+        if name.count(",") == 1:
+            last, first = name.split(",")
+            name = first + " " + last
+        parts = re.findall(r"[^\W\d_]+", name)
+        if len(parts) >= 2 and len(parts[-1]) > 1:
+            keys.append((parts[-1], parts[0][0]))
+    return keys
+
+
+def _venue_kind(paper):
+    kind = _publication_metadata(paper)[0]
+    if kind in FORMAL_TYPES:
+        return "journal" if kind == "journal-article" else "conference"
+    if kind in {"preprint", "posted-content", "submitted"}:
+        return ""
+    name = str(paper.get("venue_name") or paper.get("venue") or "").lower()
+    if re.search(r"\b(conference|symposium|proceedings|isscc|vlsi|cicc|ims|rfic|esserc|esscirc|apmc)\b", name):
+        return "conference"
+    if re.search(r"\b(journal|transactions|letters|jssc|tmtt|tcas|mwtl|mwcl|tasc)\b", name):
+        return "journal"
+    return ""
+
+
+def _terms(paper):
+    stop = {"and", "with", "the", "for", "using", "from", "based", "design", "achieving",
+            "integrated", "circuit", "circuits", "cmos", "ghz", "mhz", "low", "power"}
+    return {term for term in reference_title_key(paper.get("title")).split()
+            if len(term) > 2 and term.isalpha() and term not in stop}
+
+
+def suggest_versions(seeds, candidates, relations=(), limit=12):
+    """Prioritize pairs for human/source verification. Never construct a relation."""
+    reviewed = {frozenset(normalize_doi(r.get(k)) for k in ("from_doi", "to_doi"))
+                for r in relations if r.get("status") in {"confirmed", "rejected"}}
+    by_author = defaultdict(list)
+    for p in candidates:
+        authors = _authors(p)
+        doi = normalize_doi(p.get("doi"))
+        kind = _venue_kind(p)
+        if authors and doi and kind:
+            by_author[authors[0], kind].append((p, doi, set(authors)))
+    leads = []
+    for seed in seeds:
+        doi = normalize_doi(seed.get("doi"))
+        authors = _authors(seed)
+        opposite = {"conference": "journal", "journal": "conference"}.get(_venue_kind(seed))
+        if not doi or not authors or not opposite:
+            continue
+        terms = _terms(seed)
+        for item, other, coauthors in by_author[authors[0], opposite]:
+            pair = frozenset((doi, other))
+            if doi == other or pair in reviewed:
+                continue
+            shared = len(coauthors.intersection(authors))
+            words = terms & _terms(item)
+            if shared < 2 or len(words) < 3:
+                continue
+            years = [str(row.get("year", "")) for row in (seed, item)]
+            if all(re.fullmatch(r"\d{4}", year) for year in years) and abs(int(years[0]) - int(years[1])) > 4:
+                continue
+            reviewed.add(pair)
+            leads.append({"seed_doi": doi, "candidate_doi": other, "title": item.get("title"),
+                          "shared_author_keys": shared, "shared_terms": sorted(words), "status": "verify_only"})
+    leads.sort(key=lambda row: (-len(row["shared_terms"]), -row["shared_author_keys"]))
+    return leads[:limit]
+
+
 def discover_reference_gaps(seeds, sources, catalog, max_references=20):
     """Replay bounded citation/benchmark discovery without a supplied target DOI.
 
@@ -302,7 +380,7 @@ def discover_reference_gaps(seeds, sources, catalog, max_references=20):
     Each reference retains its location. Unknown titles become exact-title lookup
     leads, never invented records or automatic evidence of a missing library item.
     """
-    seed_dois = {normalize_doi(paper.get("doi")) for paper in seeds or []}
+    seed_dois = {normalize_doi(paper.get("doi")) for paper in seeds or []} - {""}
     by_title = {}
     for paper in catalog or []:
         by_title.setdefault(reference_title_key(paper.get("title")), []).append(paper)
@@ -315,7 +393,7 @@ def discover_reference_gaps(seeds, sources, catalog, max_references=20):
         for reference in source.get("references", []):
             title = str(reference.get("title", "")).strip()
             key = reference_title_key(title)
-            if not key or key in seen:
+            if not key or key in seen or not str(reference.get("location") or "").strip():
                 continue
             seen.add(key)
             if inspected >= max_references:
@@ -323,11 +401,11 @@ def discover_reference_gaps(seeds, sources, catalog, max_references=20):
                 continue
             inspected += 1
             evidence = {
-                "url": reference.get("url") or source["url"],
+                "url": reference.get("url") if _web_url(reference.get("url")) else source["url"],
                 "location": reference.get("location", ""),
                 "note": reference.get("note", ""),
             }
-            matches = [paper for paper in by_title.get(key, []) if is_formal_publication(paper)]
+            matches = deduplicate_publications([paper for paper in by_title.get(key, []) if is_formal_publication(paper)])
             status = "formal_record_found" if len(matches) == 1 else "title_lookup_required"
             leads.append({"title": title, "status": status, "evidence": evidence})
             if len(matches) == 1:

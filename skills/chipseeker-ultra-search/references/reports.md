@@ -32,6 +32,18 @@ python OUTPUT init --parent USER_PARENT --name CONCISE_TOPIC
 
 Use the returned workspace/data paths, not a guessed folder name. `init --resume` is only for explicitly continuing the existing topic run. Put the original research direction and search map inside `检索数据/queries.json`; do not add a separate project brief.
 
+### Update a previous review
+
+For a user-requested update on the same topic:
+
+```text
+python OUTPUT init --parent USER_PARENT --name TOPIC --baseline PREVIOUS_WORKSPACE
+```
+
+Pass the old topic folder, not an HTML file. Keep the new workspace outside it. Read `检索数据/search-baseline.json` for the previous report date (not proof of coverage), unresolved IDs, material gaps and retained identities across earlier updates. Start a new query plan and checkpoint directory. Never reuse prior billing caps, quotas, receipts or account credentials as current authorization. A follow-up under the same unfinished trial stays in its existing workspace.
+
+Use a date overlap for online-first vs issue dates, a targeted check for earlier omissions, and the previous high-value gaps. The local `update` groups in feedback use one-based union positions; they do not remove results. DOI equivalence is not evidence that an arXiv source was formally imported. Verify uncertain identity collisions. Include both independently screened records and explicit relation evidence to display a confirmed new version. Only supply old records needed for that comparison or requested by the user. The report summarizes the current selection relative to earlier retained publications; "new" means newly included, not necessarily newly published. A paper absent from an incremental report was not necessarily withdrawn or excluded. Reuse the newest workspace as the next baseline.
+
 ```text
 python CLIENT collect --query-spec WORKSPACE/检索数据/queries.json --checkpoint-dir WORKSPACE/检索数据/checkpoints --output WORKSPACE/检索数据/union.json --workers 3
 ```
@@ -92,6 +104,15 @@ The collector's union is a candidate pool, **not** a reviewed reading list. The 
 ```
 
 Keep all useful API metadata, evidence and screening decisions in this file even if the HTML does not display them. Unknown fields/metrics stay unknown. Mark externally verified papers with `origin: external_primary_source` and `source_in_current_corpus: false`; give a primary source. A discovered reference is not automatically an externally read full text.
+
+For the user's own library, `~/.chipseeker/local-pdf-index` may contain an absolute path
+to a UTF-8 JSONL manifest, or set `CHIPSEEKER_LOCAL_PDF_INDEX` to that manifest. This is opt-in;
+never scan a user's drives. Run `python scripts/local_pdf_index.py --check PATH` offline on a union,
+papers.json, or report-data.json before asking for files, including during a resume. A hit gives
+a path, verified page range and proposed Markdown filename. For reading use only those pages.
+In a user-facing chat show a clickable absolute local path and page numbers, plus the DOI.
+Shared reports should not contain local paths; use a clean input and disable manifest lookup
+with `CHIPSEEKER_LOCAL_PDF_INDEX=off` for such reports.
 
 For an actual local PDF, set its absolute path or a path relative to the topic folder. The renderer links it only if that PDF exists. Never link guessed downloaded paths. For supplementary theses/reports, include `title`, `year`, `authors`, `source`, `pdf` and `why_keep_zh`, and do not count them as additional peer-reviewed demonstrations.
 

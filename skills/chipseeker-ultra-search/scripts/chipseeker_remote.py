@@ -249,6 +249,18 @@ def _years(value):
     return [year, year]
 
 
+def _check_filters(request):
+    mode = request.get("mode", "lite")
+    selectors = ("expression", "all_terms", "any_terms", "exact_titles", "dois", "authors")
+    if mode == "lite" and any(request.get(k) for k in selectors):
+        raise ValueError("Lite ignores structured selectors. Use filtered_lite with a semantic query or keyword for literal lookups.")
+    if mode != "lite" and request.get("must_have"):
+        raise ValueError("must_have is Lite-only. Use all_terms or expression for filtered_lite and keyword.")
+    for field, limit in (("dois", 50), ("exact_titles", 20)):
+        if len(request.get(field) or []) > limit:
+            raise ValueError(f"Split {field} into batches of at most {limit}.")
+
+
 def normalize_request(entry, defaults=None):
     defaults = defaults or {}
 
@@ -276,6 +288,7 @@ def normalize_request(entry, defaults=None):
         values = list_value(field)
         if values:
             request[field] = list(values)
+    _check_filters(request)
     return request
 
 
@@ -404,6 +417,10 @@ def merge_responses(responses, attempted):
         entry = response.get("_entry", {})
         query_id = str(entry.get("id", ""))
         status = response.get("status", "completed")
+        count = int(response.get("result_count", len(response.get("results") or [])) or 0)
+        limit = max(1, min(200, int(entry.get("top_k") or 100)))
+        matched = response.get("matched_count")
+        capped = matched > count if entry.get("mode") == "keyword" and type(matched) is int else count >= limit
         searches.append(
             {
                 "query_id": query_id,
@@ -411,7 +428,7 @@ def merge_responses(responses, attempted):
                 "mode": entry.get("mode", "lite"),
                 "query": entry.get("query", ""),
                 "status": status,
-                "result_count": int(response.get("result_count", 0) or 0),
+                "result_count": count,
                 "error": response.get("error", ""),
                 "purpose": entry.get("purpose", "discovery"),
                 "http_status": response.get("http_status"),
@@ -421,10 +438,10 @@ def merge_responses(responses, attempted):
                 "identity_lookup": entry.get("identity_lookup", False),
                 "years": entry.get("years"),
                 "venues": entry.get("venues") or [],
-                "top_k": entry.get("top_k", 100),
+                "top_k": limit,
                 "candidate_count": response.get("candidate_count"),
                 "matched_count": response.get("matched_count"),
-                "possibly_truncated": int(response.get("result_count", 0) or 0) >= int(entry.get("top_k", 100)),
+                "possibly_truncated": status == "completed" and capped,
             }
         )
         if status != "completed":
@@ -655,6 +672,7 @@ def command_quota(_args):
 def command_search(args):
     if args.request:
         payload = _read_json(args.request, {})
+        _check_filters(payload)
     else:
         payload = normalize_request(
             {
@@ -667,9 +685,13 @@ def command_search(args):
             }
         )
     response = remote_search(payload)
+    resolver = _sibling_module("local_pdf_index")
+    resolver.attach(response, resolver.local_index())
     if args.output:
         _write_json(args.output, response)
     printed = response if not args.output else {"output": str(args.output), "result_count": response.get("result_count"), "quota": response.get("quota")}
+    if "local_pdf_summary" in response:
+        printed["local_pdf_summary"] = response["local_pdf_summary"]
     print(json.dumps(printed, ensure_ascii=False))
 
 
@@ -692,38 +714,73 @@ def command_collect(args):
         if type(limit) is not int or limit < len(entries):
             raise ValueError("Query plan exceeds max_api_requests; remove unapproved new entries before collecting.")
     ids = [str(entry.get("id", "")) for entry in entries if isinstance(entry, dict)]
-    if len(ids) != len(entries) or len(set(ids)) != len(ids) or any(not re.fullmatch(r"[A-Za-z0-9_.-]+", query_id) for query_id in ids):
+    if (len(ids) != len(entries) or len({qid.lower() for qid in ids}) != len(ids)
+            or any(not re.fullmatch(r"[A-Za-z0-9_.-]+", qid) for qid in ids)):
         raise ValueError("Every query needs a unique ID containing only letters, digits, dots, underscores or hyphens.")
     if any(entry.get("purpose", "discovery") not in {"discovery", "metadata"} for entry in entries):
         raise ValueError("purpose must be discovery or metadata.")
     defaults = dict(spec.get("defaults", {}))
-    entries = [_query_entry(entry, normalize_request(entry, defaults)) for entry in entries]
+    requests = {}
+    normalized = []
+    for entry in entries:
+        request = normalize_request(entry, defaults)
+        normalized.append(_query_entry(entry, request))
+        signature = json.dumps(request, sort_keys=True)
+        if signature in requests and any(request.get(field) for field in (
+                "query", "expression", "all_terms", "any_terms", "dois", "exact_titles", "authors")):
+            raise ValueError(f"Duplicate retrieval {entry['id']} matches {requests[signature]}; reuse the original ID.")
+        requests[signature] = entry["id"]
+    entries = normalized
     if "max_api_requests" in spec and args.checkpoint_dir:
         config = load_config()
+        adding_requests = False
         for entry in entries:
             checkpoint = _read_json(_checkpoint_path(args.checkpoint_dir, entry["id"]), {})
             saved = checkpoint.get("_request_fingerprint")
             if saved and saved != _request_fingerprint(normalize_request(entry, defaults), config):
                 raise ValueError(f"Budgeted query {entry['id']} changed; preserve its original request and register a new ID.")
+            if not saved or (checkpoint.get("status") != "completed" and not checkpoint.get("_client_request_id")):
+                adding_requests = True
+        # A subset replay is safe. Do not let a shorter plan reset an explicit
+        # run-wide allowance when registering a new billable request.
+        if adding_requests:
+            registered = set(ids)
+            for path in Path(args.checkpoint_dir).glob("*.json"):
+                if path.stem in registered:
+                    continue
+                item = _read_json(path, {})
+                if isinstance(item, dict) and item.get("_request_fingerprint"):
+                    raise ValueError("Budgeted plan omitted a checkpoint ID; restore the original plan before appending queries.")
     steering = _sibling_module("search_feedback")
     steering.title_facets(spec)  # Validate local screening hints before any submissions.
+    steering.sample_rate_floor(spec)
+    data_dir = Path(args.query_spec).parent
+    if (data_dir / "search-baseline.json").exists():
+        _sibling_module("research_history").load_baseline(data_dir)
     feedback_path = Path(args.output).with_suffix(".feedback.json")
     destinations = [Path(args.output), feedback_path]
     if spec.get("coverage_profile") == "cryogenic_amplifiers":
         destinations.append(Path(args.output).with_suffix(".coverage.json"))
     paths = [item.resolve() for item in [Path(args.query_spec), *destinations]]
+    if args.checkpoint_dir:
+        paths.extend(_checkpoint_path(args.checkpoint_dir, qid).resolve() for qid in ids)
     if len(set(paths)) != len(paths):
-        raise ValueError("Use distinct query plan, union and diagnostic paths.")
+        raise ValueError("Use distinct query plan, union, diagnostic and checkpoint paths.")
     workers = max(1, min(int(args.workers), 4, len(entries)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
         futures = {executor.submit(_run_entry, entry, defaults, args.checkpoint_dir, args.retries): index for index, entry in enumerate(entries)}
         responses = [None] * len(entries)
+        next_snapshot = 0.0
         for future in concurrent.futures.as_completed(futures):
             index = futures[future]
             responses[index] = future.result()
             done = [response for response in responses if response is not None]
-            snapshot = [response if response is not None else {"status": "pending", "_entry": entries[i], "result_count": 0, "results": []} for i, response in enumerate(responses)]
-            _write_json(args.output, merge_responses(snapshot, entries))
+            # Per-query checkpoints are already durable. Avoid serializing a large
+            # cumulative union once per cached query on every resume.
+            if len(done) < len(entries) and (not args.checkpoint_dir or time.monotonic() >= next_snapshot):
+                snapshot = [response if response is not None else {"status": "pending", "_entry": entries[i], "result_count": 0, "results": []} for i, response in enumerate(responses)]
+                _write_json(args.output, merge_responses(snapshot, entries))
+                next_snapshot = time.monotonic() + 2.0
             response = responses[index]
             print(json.dumps({"query_id": entries[index]["id"], "status": response["status"], "results": response.get("result_count", 0), "completed": len(done), "total": len(entries)}), file=sys.stderr, flush=True)
     merged = merge_responses(responses, entries)
@@ -737,8 +794,13 @@ def command_collect(args):
                 merged.update(quota=quota, quota_refreshed=True)
         except RemoteError:
             pass
+    # Resolve after merging, including on checkpoint replay. Keep private paths out of API traffic.
+    resolver = _sibling_module("local_pdf_index")
+    resolver.attach(merged, resolver.local_index())
+    if "local_pdf_summary" in merged:
+        merged["summary"]["local_pdf_summary"] = merged["local_pdf_summary"]
     _write_json(args.output, merged)
-    feedback = steering.build_feedback(merged, spec)
+    feedback = steering.build_feedback(merged, spec, data_dir=data_dir)
     _write_json(feedback_path, feedback)
     advice = feedback["next_round"]
     print(f"Search feedback: {feedback['discovery_count']} discoveries in {feedback_path}; "
@@ -820,4 +882,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     raise SystemExit(main())

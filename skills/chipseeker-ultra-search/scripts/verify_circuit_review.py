@@ -3,8 +3,13 @@
 
 import argparse
 import json
+import sys
 import tempfile
 from pathlib import Path
+
+# Windows can omit the script directory from sys.path for deep install paths.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from research_output import DATA_DIR, HTML_NAME, MD_NAME, init_workspace, render_workspace
 from work_versions import discover_reference_gaps, expand_verified_versions

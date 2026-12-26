@@ -57,6 +57,8 @@ Separate mandatory constraints from preferences. Precision is not a reason to im
 
 Initialize the topic workspace using [reports.md](references/reports.md). Keep the compact scope and search map in `检索数据/queries.json`; use the schema in [query-spec.md](references/query-spec.md).
 
+For "what has appeared since my last search?", use `init --baseline PREVIOUS_WORKSPACE` in a fresh folder, not a resume. Use only the previous workspace the user identifies or the unambiguous one already in this conversation. If uncertain, ask. Reconfirm changed constraints only. Carry forward explicit exclusions and consult the previous unresolved branches. Recheck the publication boundary with overlap and leave room for older omissions and later-indexed records. A fresh search may spend credits; never start one to evade a limit or a one-project trial. See [reports.md](references/reports.md) for update labels and scope.
+
 For a topic search, derive a few `scope.title_facets` from the request before inspecting any reference list. Use aliases from different communities. Omit facets for an exact lookup or if the target has no reliable title vocabulary. Each query gets one retrieval question and a `query_family`. Group paraphrases together. For several different targets, test each target independently before taking the union.
 
 1. **Start in ChipSeeker.** For coverage, map distinct branches and relax discovery terms without relaxing final scope. For precision, start with the most discriminating techniques or constraints and tighten after inspecting the results. An exact-paper lookup needs no broad campaign. A fixed number of calls, a filled result page, or a shortlist length is not a coverage target.
@@ -76,7 +78,9 @@ Use Keyword for literal selectors and filtered Lite for semantic search inside e
 
 After each batch read `union.feedback.json` alongside the union. Inspect `next_round` and unfinished IDs first. These are hints, never orders or proof of saturation. See [query-spec.md](references/query-spec.md) for replay and field definitions. Follow this loop before adding requests.
 
-1. **Check precision.** Read in `screen_order`. Inspect likely matches and typical false positives. Correct an ambiguous acronym, add a distinguishing mechanism or target the correct application. Keep the user's hard criteria fixed. Use source abstracts when the title cannot decide.
+For updates, screen the `update.new`, `formal` and `verify` groups before repeating work on known papers. Do not silently reinstate exclusions. For multi-round research write initial screening decisions to `papers.json`, run `research_output.py review-next`, and read its `query_yield`, `keyword_leads`, `version_leads` and `reference_hints`. Use these leads to refine the next question. A distinct circuit mechanism matters more than generic repeated words. Investigate material leads with the approved sources; never treat a suggestion as verified or send every lead automatically.
+
+1. **Check precision.** Start with `first_pass`, then continue through unseen `screen_order` entries. Check the original high-ranked application papers too: the circuit may only be named in the abstract. Use `first_pass_evidence` to read available local pages and complete abstracts before ordering missing evidence. Do not batch hydrate every uncertain match. Correct ambiguous acronyms and test functional aliases. For an explicit aggregate ADC sampling floor set `scope.min_sample_rate_gsps` before collection. This prioritizes title leads only; verify author measurements and the exact boundary (strict vs inclusive) with the review policy. Never infer sampling rate from input frequency.
 2. **Check coverage.** Inspect keyword-only hits, each branch's exclusive sample, and the tails of capped searches. In coverage mode screen the complete deduplicated title set in batches. A first page is insufficient. For every material branch identify a real match, a gap or an unresolved check. Test an observed new alias, alternate circuit name, enabling mechanism or containing system. Split a capped branch when the tail still contains plausible matches or a required segment is missing. Low novelty suggests changing the question. Counts alone cannot determine relevance.
 3. **Follow gaps independently.** Unless the user limits the search to the library, use the agent's own search to check important absent sources, recent proceedings, authors, citations and alternate versions. Verify the paper on a primary source. Retain eligible external discoveries with a separate origin. A missing index hit is inconclusive. If needed, check DOI and full title separately with wide years and no inherited venue filters, within budget. Keep known-title lookups separate from discovery. Use local PDF links for already collected papers when the workspace provides them.
 4. **Repeat only for a reason.** Update the search map with the evidence, newly relevant papers and next unresolved question. Resume with the existing checkpoints. When the user requests a fresh search after a corpus update, use a fresh run and compare against prior results. Reused completed checkpoints cannot show new papers. Keep corpus maintenance manual.
@@ -96,6 +100,16 @@ Respect `Retry-After` on busy responses, reduce concurrency after recurring erro
 If a budget, outage or time limit interrupts the planned research, deliver a partial report with unresolved leads and recovery instructions. Resume only the intended run; start a new workspace for a deliberately fresh search. Reconcile final quota with completed request records and reused checkpoints. Distinguish account-wide counter changes from attributable run charges if other sessions or recharges occurred.
 
 ## 6. Deliver a Clean, Evidence-Bounded Result
+
+**Check local availability before suggesting downloads**, including for old results, external leads
+and each formal version. When a local PDF manifest is configured, search and collect attach
+`local_pdf` after retrieval; the report renderer independently checks it again. Prefer verified
+local files over publisher downloads. Give the local link and the actual inclusive PDF page range
+for a session or issue. If primary evidence is needed, inspect those pages first. Do not treat
+a file match as proof that you have read it. Only put unresolved papers on a download list;
+an unavailable index or unmatched record is not proof that the file is missing.
+Keep paths, files and notes private. Never send them to the search API or include them in public exports.
+For configuration and offline checks see [reports.md](references/reports.md).
 
 For every saved report, use the bundled renderer and the fixed offline template `assets/report.html`.
 Do not hand-write a replacement HTML page or change its visual structure per topic. Write the curated

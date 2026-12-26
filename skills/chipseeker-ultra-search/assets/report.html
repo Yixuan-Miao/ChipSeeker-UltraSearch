@@ -10,7 +10,7 @@
 <label>Venue<select id="venue"><option value="">全部</option>${venues}</select></label>
 <label>优先级<select id="stars"><option value="0">全部</option><option value="5">五星</option><option value="4">四星及以上</option><option value="3">三星及以上</option></select></label>
 <label>来源<select id="origin"><option value="">全部</option>${origins}</select></label>
-<label>排序<select id="sort"><option value="default">推荐顺序</option><option value="stars">优先级</option><option value="year">年份最新</option><option value="relevance">Lite相关性</option></select></label><button type="reset">重置</button></form>
+<label>排序<select id="sort"><option value="default">推荐顺序</option><option value="stars">优先级</option><option value="year">年份最新</option><option value="relevance">Lite相关性</option></select></label><button type="reset">重置</button>${quick}</form>
 <noscript><p class="muted">JavaScript未启用，以下展示全部论文。</p></noscript>
 <div id="paper-list">${articles}</div><p id="no-results" hidden>没有符合筛选条件的论文。</p></section>${supplementary}
 ${audit}<section class="limitations"><h2>检索范围与限制</h2>${limitations}<p class="muted">星级与保留理由为AI阅读建议，不代表论文质量认证。原始摘要与全文核对范围逐篇标注。PDF访问取决于来源权限。</p></section>
