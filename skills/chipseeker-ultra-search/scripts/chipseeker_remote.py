@@ -151,7 +151,7 @@ def api_request(method, path, *, payload=None, api_key="", base_url="", timeout=
         api_key = config.get("api_key", "")
         if (api_key or config.get("device_id")) and origin != _origin(config.get("_api_key_base_url", config["base_url"])):
             raise ValueError("Stored/environment API credentials cannot be used for a different origin; configure it explicitly.")
-    headers = {"Accept": "application/json", "User-Agent": "ChipSeeker-UltraSearch/1.0"}
+    headers = {"Accept": "application/json", "User-Agent": "ChipSeeker-UltraSearch/2.0"}
     data = None
     if payload is not None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -666,7 +666,18 @@ def command_auth_verify(args):
 
 
 def command_quota(_args):
-    print(json.dumps(api_request("GET", "/api/v1/quota"), ensure_ascii=False, indent=2))
+    response = api_request("GET", "/api/v1/quota")
+    release = response.pop("skill_release", None)
+    if release:
+        response["skill_update"] = _check_install(release)
+    print(json.dumps(response, ensure_ascii=False, indent=2))
+
+
+def _check_install(release=None):
+    try:
+        return _sibling_module("skill_updates").check(load_config()["base_url"], release)
+    except Exception:
+        return "deferred"
 
 
 def command_search(args):
@@ -874,6 +885,10 @@ def build_parser():
 def main():
     args = build_parser().parse_args()
     try:
+        if args.command in {"search", "collect"} and _check_install() == "updated":
+            # Restart once before the first request, never in the middle of a paid batch.
+            print("ChipSeeker Skill updated. Reload the installed SKILL.md.", file=sys.stderr)
+            args = _sibling_module("chipseeker_remote").build_parser().parse_args()
         return int(args.handler(args) or 0)
     except (RemoteError, ValueError) as exc:
         print(f"ChipSeeker error: {exc}", file=sys.stderr)

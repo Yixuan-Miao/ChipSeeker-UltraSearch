@@ -36,7 +36,9 @@ python install.py --client codex
 
 Default locations are `~/.codex/skills/chipseeker-ultra-search` for Codex, respecting `CODEX_HOME`, and `~/.claude/skills/chipseeker-ultra-search` for Claude Code. Existing installations are backed up. Use `--skills-dir PATH` to choose another location.
 
-To upgrade an existing installation, pull the latest `main` in this repository and rerun the installer for your client. The website does not automatically update an installed Skill. The account API key and search checkpoints are stored separately, so there is no need to reconnect or start a new search workspace.
+For an older installation without `release.json`, pull the latest `main` and rerun the installer **once**. Credentials and checkpoints are separate; do not reactivate a card. Standard Codex and Claude Code installations then check at each research session's `quota` call or direct `search` / `collect` command. No search credit is charged for checking. Set `CHIPSEEKER_AUTO_UPDATE=0` to opt out.
+
+Newer releases must match both the official website package and this repository's public SHA-256 manifest. Updates keep a sibling backup. Offline, customized, trial, custom-server and nonstandard installations continue unchanged. Maintainers: increment the integer in `release.json`, refresh the fingerprint using `installed_digest` in `scripts/skill_updates.py`, and publish the same tree to the service.
 
 ## Accounts and Tokens
 
